@@ -7,7 +7,8 @@
  * row of columns.
  */
 
-export const SERIES_COLORS = ['var(--c1)', '#e8c558', 'var(--c3)', '#8cc0ee', '#c3a6e6', '#7fd1a8'];
+// Fixed colours, never the commander's: a one-colour commander would give two lines the same colour.
+export const SERIES_COLORS = ['#8cc0ee', '#e8c558', '#ef8a74', '#c3a6e6', '#7fd1a8', '#f2dfa0'];
 
 import { useEffect, useRef, useState } from 'react';
 

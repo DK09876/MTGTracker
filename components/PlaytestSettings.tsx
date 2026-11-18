@@ -27,7 +27,7 @@ interface Props {
   onPresets: (presets: Array<{ name: string; settings: GoldfishSettings }>) => void;
 }
 
-const sel = 'min-h-11 rounded-xl border border-[#4a443b] bg-[var(--background)] px-2 text-sm';
+const sel = 'min-h-11 min-w-0 max-w-full rounded-xl border border-[#4a443b] bg-[var(--background)] px-2 text-sm';
 const H = ({ children, tip }: { children: React.ReactNode; tip?: React.ReactNode }) => (
   <h4 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{children}{tip && <Tip label="About this">{tip}</Tip>}</h4>
 );
@@ -158,7 +158,7 @@ export default function PlaytestSettings({ settings, presets, cards, cardTags, t
             <option value="">{presets.length ? 'Load a preset…' : 'No presets yet'}</option>
             {presets.map((p) => <option key={p.name}>{p.name}</option>)}
           </select>
-          <input value={presetName} onChange={(e) => setPresetName(e.target.value)} placeholder="Name this setup" aria-label="Preset name" className={`${C.input} w-44`} />
+          <input value={presetName} onChange={(e) => setPresetName(e.target.value)} placeholder="Name this setup" aria-label="Preset name" className={`${C.input} w-44 max-w-full`} />
           <button type="button" disabled={!presetName.trim()} className={C.btn} onClick={() => { onPresets([...presets.filter((p) => p.name !== presetName.trim()), { name: presetName.trim(), settings }]); setPresetName(''); }}>Save as preset</button>
           {presets.length > 0 && (
             <select aria-label="Delete a preset" className={sel} value="" onChange={(e) => onPresets(presets.filter((p) => p.name !== e.target.value))}>

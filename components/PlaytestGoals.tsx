@@ -32,7 +32,7 @@ const WEIGHT: Record<Weight, { label: string; tip: string }> = {
   nice: { label: 'Nice to have', tip: 'Reported on its own; it doesn\'t decide a good start.' },
   fail: { label: 'Avoid', tip: 'Spoils a good start when it happens.' },
 };
-const sel = 'min-h-11 rounded-xl border border-[#4a443b] bg-[var(--background)] px-2 text-sm';
+const sel = 'min-h-11 min-w-0 max-w-full rounded-xl border border-[#4a443b] bg-[var(--background)] px-2 text-sm';
 const turns = Array.from({ length: 10 }, (_, i) => i + 1);
 
 const blank = (n: number): Goal => ({ id: `yours-${Date.now().toString(36)}-${n}`, conds: [{ kind: 'mana', amount: 4 }], join: 'all', by: 4, weight: 'must', source: 'yours' });
@@ -204,7 +204,7 @@ function CondFields({ cond, tagNames, deckNames, onChange }: { cond: Cond; tagNa
                 <span key={n} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[var(--border)] px-2 text-[13px]">{n}
                   <button type="button" aria-label={`Remove ${n}`} className="px-1 text-[var(--muted)] hover:text-red-400" onClick={() => onChange({ ...cond, names: (cond.names ?? []).filter((x) => x !== n) })}>×</button></span>
               ))}
-              <input list="playtest-deck-names" aria-label="Add a card by name" placeholder="Add a card…" className={`${C.input} w-48`} value={typed}
+              <input list="playtest-deck-names" aria-label="Add a card by name" placeholder="Add a card…" className={`${C.input} w-48 max-w-full`} value={typed}
                 onChange={(e) => {
                   const v = e.target.value;
                   if (deckNames.includes(v) && !(cond.names ?? []).includes(v)) { onChange({ ...cond, names: [...(cond.names ?? []), v].slice(0, 12) }); setTyped(''); } else setTyped(v);

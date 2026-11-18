@@ -388,6 +388,20 @@ broken app; a separate port (`:8443`) works but is not a name anyone
 remembers; Tailscale services need a tagged node, which changes ownership
 and ACLs on a machine already serving something else.
 
+**Real games in Forge (optional).** A deck's Playtest tab can play it against
+the owner's other decks in [Forge](https://github.com/Card-Forge/forge)
+(open source, GPL-3.0), which the app runs as a separate program and never
+links. It needs Java 17 or newer and an unpacked Forge release:
+
+```bash
+sudo apt install openjdk-17-jre-headless
+mkdir -p data/forge && curl -L https://github.com/Card-Forge/forge/releases/download/forge-2.0.16/forge-installer-2.0.16.tar.bz2 | tar -xj -C data/forge
+```
+
+`MTG_FORGE_DIR` and `MTG_JAVA` point elsewhere if needed. Forge takes up to
+4 GB while it plays and runs one table at a time; without it the rest of
+Playtest works and the tab says how to set it up.
+
 ## How a search is read
 
 ```

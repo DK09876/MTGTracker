@@ -234,7 +234,7 @@ export function Compare({ ctx, decks, snapshots }: { ctx: Ctx; decks: api.Playte
         {source === 'version' ? (
           snapshots?.length ? (
             <label className="flex flex-wrap items-center gap-2 text-sm">This deck now against
-              <select className="min-h-11 rounded-xl border border-[#4a443b] bg-[var(--background)] px-2" value={snap} onChange={(e) => setSnap(e.target.value)}>
+              <select className="min-h-11 min-w-0 max-w-full rounded-xl border border-[#4a443b] bg-[var(--background)] px-2" value={snap} onChange={(e) => setSnap(e.target.value)}>
                 {snapshots.map((s) => <option key={s.id} value={s.id}>{s.name} · {new Date(s.at).toLocaleDateString()} · {s.size} cards{s.auto ? ' (automatic)' : ''}</option>)}
               </select>
             </label>
@@ -331,7 +331,7 @@ function Swap({ ctx, onStage }: { ctx: Ctx; onStage: (out: ScryfallCard, into: S
             <option value="">a card in the deck…</option>{outs.map((n) => <option key={n}>{n}</option>)}
           </select>
           <span>put in</span>
-          <input list="playtest-swap-in" aria-label="Card to put in" placeholder="Any card, or one from your Maybeboard" className={`${C.input} w-64`} value={into} onChange={(e) => setInto(e.target.value)} />
+          <input list="playtest-swap-in" aria-label="Card to put in" placeholder="Any card, or one from your Maybeboard" className={`${C.input} w-64 max-w-full`} value={into} onChange={(e) => setInto(e.target.value)} />
           <datalist id="playtest-swap-in">{candidates.map((c) => <option key={c.id} value={c.name} />)}</datalist>
           <button type="button" className={C.go} disabled={!out || !into.trim() || state === 'running'} onClick={test}>{state === 'running' ? 'Playing…' : 'Test it'}</button>
         </div>
@@ -460,7 +460,7 @@ export function Watch({ ctx, initial = 'any' }: { ctx: Ctx; initial?: WatchFilte
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 data-section="Watch a game" className="font-semibold">{r?.index !== null && r?.index !== undefined ? `Game ${r.index + 1} of ${ctx.settings.games.toLocaleString()}` : 'Watch one game'}</h3>
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Which games" className="min-h-11 rounded-xl border border-[#4a443b] bg-[var(--background)] px-2 text-sm" value={filter} onChange={(e) => { const f = e.target.value as WatchFilter; setFilter(f); go(0, f); }}>
+          <select aria-label="Which games" className="min-h-11 min-w-0 max-w-full rounded-xl border border-[#4a443b] bg-[var(--background)] px-2 text-sm" value={filter} onChange={(e) => { const f = e.target.value as WatchFilter; setFilter(f); go(0, f); }}>
             <option value="any">Any game</option><option value="bad">Games that weren&apos;t a good start</option><option value="good">Good starts</option><option value="mulligan">Games with a mulligan</option>
             {ctx.settings.goals.filter((g) => g.weight === 'must').map((g) => <option key={g.id} value={`goal:${g.id}`}>Games that missed: {describeGoal(g, commanderName)}</option>)}
           </select>

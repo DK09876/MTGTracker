@@ -83,7 +83,7 @@ export default function PlaytestForge({ listId, decks, byName, onOpen }: Props) 
             ) : <p className="text-sm text-[var(--muted)]">Your other decks show here once they have 40 cards or more.</p>}
             <div className="flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2 text-sm">Play
-                <select className="min-h-11 rounded-xl border border-[#4a443b] bg-[var(--background)] px-2" value={games} onChange={(e) => setGames(Number(e.target.value))}>{[4, 10, 20, 50].map((n) => <option key={n} value={n}>{n} games</option>)}</select></label>
+                <select className="min-h-11 min-w-0 max-w-full rounded-xl border border-[#4a443b] bg-[var(--background)] px-2" value={games} onChange={(e) => setGames(Number(e.target.value))}>{[4, 10, 20, 50].map((n) => <option key={n} value={n}>{n} games</option>)}</select></label>
               <button type="button" className={C.go} disabled={!picked.length || running || state.busy || updating} title={updating ? UPDATING_TITLE : undefined} onClick={start}>{running ? 'Playing…' : 'Play the table'}</button>
               {picked.length > 0 && !running && <span className="text-[13px] text-[var(--muted)]">About {Math.max(1, Math.round((games * perGame) / 60))} minute{Math.round((games * perGame) / 60) > 1 ? 's' : ''} on this server. You can leave the page; it shows in the jobs menu.</span>}
             </div>
@@ -94,7 +94,7 @@ export default function PlaytestForge({ listId, decks, byName, onOpen }: Props) 
         {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
         {state.runs.length > 1 && (
           <label className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--muted)]">Earlier runs
-            <select className="min-h-11 rounded-xl border border-[#4a443b] bg-[var(--background)] px-2 text-[var(--foreground)]" value={shown?.id ?? ''} onChange={(e) => void open(e.target.value)}>
+            <select className="min-h-11 min-w-0 max-w-full rounded-xl border border-[#4a443b] bg-[var(--background)] px-2 text-[var(--foreground)]" value={shown?.id ?? ''} onChange={(e) => void open(e.target.value)}>
               {state.runs.filter((r) => r.status === 'done').map((r) => <option key={r.id} value={r.id}>{new Date(r.at).toLocaleString()} · {r.games} games · {r.decks.map((d) => d.name).join(', ')}</option>)}
             </select></label>
         )}
