@@ -5,8 +5,8 @@
  * Chat tab (the button). Pure.
  */
 
-export type ChatPage = 'trim' | 'finish' | 'upgrades' | 'tags' | 'check' | 'plan';
-export const CHAT_PAGES: ChatPage[] = ['trim', 'finish', 'upgrades', 'tags', 'check', 'plan'];
+export type ChatPage = 'trim' | 'finish' | 'upgrades' | 'tags' | 'check' | 'playtest' | 'plan';
+export const CHAT_PAGES: ChatPage[] = ['trim', 'finish', 'upgrades', 'tags', 'check', 'playtest', 'plan'];
 
 /** A button under an answer that opens a page of this deck, with a starting value where the page takes one. */
 export interface ChatGo {
@@ -22,7 +22,7 @@ export interface ChatGo {
   fill?: boolean;
 }
 
-export const PAGE_LABEL: Record<ChatPage, string> = { trim: 'Trim', finish: 'Finish', upgrades: 'Upgrades', tags: 'Tags', check: 'Check', plan: 'Plan' };
+export const PAGE_LABEL: Record<ChatPage, string> = { trim: 'Trim', finish: 'Finish', upgrades: 'Upgrades', tags: 'Tags', check: 'Check', playtest: 'Playtest', plan: 'Plan' };
 
 /** Pages inside Tune, which stays locked until the plan is confirmed. */
 export const LOCKED_UNTIL_PLAN: ChatPage[] = ['trim', 'finish', 'upgrades'];

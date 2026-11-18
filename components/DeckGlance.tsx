@@ -143,7 +143,7 @@ export default function DeckGlance({ listId, version, price, onTab }: Props) {
         const w = WIDGETS.find((x) => x.id === id)!;
         const content = body(id);
         return (
-          <button key={id} onClick={() => onTab(w.tab)} title={`${w.label}: open ${w.tab === 'collection' ? 'your copies' : w.tab === 'playtest' ? 'Check → Playtest' : w.tab === 'tune' ? 'Tune' : 'Check'}`} className="shrink-0 rounded-lg text-left hover:opacity-80">
+          <button key={id} onClick={() => onTab(w.tab)} title={`${w.label}: open ${w.tab === 'collection' ? 'your copies' : w.tab === 'playtest' ? 'Playtest' : w.tab === 'tune' ? 'Tune' : 'Check'}`} className="shrink-0 rounded-lg text-left hover:opacity-80">
             {content ?? <span className="flex flex-col text-xs text-[var(--muted)]">{w.label}<b className="text-base font-normal">…</b></span>}
           </button>
         );

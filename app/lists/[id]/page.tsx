@@ -69,8 +69,7 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
   const [draftName, setDraftName] = useState(seen?.list.name ?? '');
   const [addOpen, setAddOpen] = useState(false);
   const [section, setTab] = useState<DeckTab>('cards');
-  // Check is Health and Playtest; Cards can show which cards you own and where (it was the Collection tab).
-  const [checkPart, setCheckPart] = useState<'health' | 'playtest'>('health');
+  // Cards can show which cards you own and where (it was the Collection tab).
   const [owner, setOwner] = useState<'all' | 'mine' | 'missing'>('all');
   // Read once per deck and again when its cards change: the marks, the chip and "Where your copies are" share it.
   const deckCopies = useDeckCopies(id, list?.kind === 'deck', cards);
@@ -82,11 +81,10 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
     setCopiesShown(true);
     setTimeout(() => document.getElementById('your-copies')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 80);
   };
-  // Any tab name, old or new: Tags lands on Plan's tags, Health and Playtest on Check, Collection on Cards with your copies.
+  // Any tab name, old or new: Health lands on Check, Collection on Cards with your copies.
   const setSection = useCallback((tab: DeckTab | string) => {
     const place = placeOf(tab);
     setTab(place.tab);
-    if (place.check) setCheckPart(place.check);
     if (place.copies) setOwner((o) => (o === 'all' ? 'mine' : o));
     // The section may not be drawn yet (the tab loads its data first): look for it for a few seconds.
     if (place.anchor) {
@@ -706,23 +704,16 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
         />
+      ) : deck && section === 'playtest' ? (
+        <DeckPlaytest listId={id} commander={list.commander} cards={cards.filter((c) => c.board === 'main')} extras={cards.filter((c) => c.board !== 'main')}
+          onOpen={setSelected} onTab={(t) => { setSection(t); window.scrollTo({ top: 0 }); }} />
       ) : deck && section === 'check' ? (
-        <>
-          <div role="tablist" aria-label="Check" data-tour="check-parts" className="mt-5 flex w-fit gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1 text-sm">
-            {([['health', 'Health'], ['playtest', 'Playtest']] as const).map(([v, label]) => (
-              <button key={v} role="tab" aria-selected={checkPart === v} data-check={v} onClick={() => setCheckPart(v)}
-                className={`rounded-full px-4 py-1.5 ${checkPart === v ? 'id-grad font-semibold text-[#15110a]' : 'text-[var(--muted)] hover:text-[var(--foreground)]'}`}>{label}</button>
-            ))}
-          </div>
-          {checkPart === 'playtest'
-            ? <DeckPlaytest listId={id} commander={list.commander} cards={cards.filter((c) => c.board === 'main')} />
-            : <DeckHealth
-              listId={id}
-              commander={list.commander ? { card: list.commander, finish: list.commanderFinish } : null}
-              cards={cards.filter((c) => c.board === 'main')}
-              version={`${list.updatedAt}:${list.commander?.id ?? ''}`}
-            />}
-        </>
+        <DeckHealth
+          listId={id}
+          commander={list.commander ? { card: list.commander, finish: list.commanderFinish } : null}
+          cards={cards.filter((c) => c.board === 'main')}
+          version={`${list.updatedAt}:${list.commander?.id ?? ''}`}
+        />
       ) : deck && (section === 'plan' || section === 'tags') ? null : (
         <>
         {deck && <FlaggedZone flags={flags} cutName={cutName} onFix={fixFlag} />}

@@ -56,18 +56,17 @@ const DECK_STEPS: TourStep[] = [
   { target: 'tune-claude', title: 'Ask Claude', body: 'Claude reads the whole plan, the numbers and what the rules suggest, and its ideas join the same groups - marked Claude. It may go against a usual rule when it makes sense for this deck, and says which. The ⓘ lists exactly what it is sent.' },
   { click: [tab('tune'), '[data-intent="fix"]'], target: 'tune-groups', title: 'Fix a problem', body: 'Pick what went wrong in your last games. The numbers behind it show first, then at most three swaps. Next time, it asks whether they helped.' },
 
-  { click: [tab('check'), '[data-check="health"]'], target: 'bracket', title: 'Check: the numbers', body: 'Health and Playtest, the one place for the deck\'s numbers. The bracket first: the lowest official bracket the list can be, and why.' },
+  { click: [tab('check')], target: 'bracket', title: 'Check: the numbers', body: 'The deck\'s health in numbers. The bracket first: the lowest official bracket the list can be, and why.' },
   { target: 'win-read', title: 'How it wins', body: 'A free read of how the deck closes games - combos, finishers and its shape - and what it lacks.' },
   { target: 'curve', title: 'Curve and colours', body: 'Spells by mana value, and each colour\'s share of the costs against the lands that make it. Hover a column for its cards.' },
   { target: 'roles', title: 'Built-in tags against the plan', body: 'How many of each the deck runs against the plan\'s ranges. Click one to see its cards.' },
   { target: 'hands', title: 'Opening hands', body: 'How many lands a seven has. Under Geek stats, write your keep rule - a land range plus cards it must have - and see how often a seven passes it.' },
 
-  { click: [tab('check'), '[data-check="playtest"]', '[data-tour-mode="goldfish"]'], target: 'how-it-plays', title: 'Playtest: how it plays', body: 'Everything the autopilot assumes is yours to set: games and turns, play or draw, your keep rule and mulligans, what it casts first, and goals like "a Discard outlet in hand by turn 3". Save a setup as a preset.' },
-  { click: [tab('check'), '[data-check="playtest"]', '[data-tour-mode="goldfish"]', '[data-tour="goldfish-play"]'], target: 'goldfish-goals', title: 'Your goals', body: 'How often each goal is met, and how often a game hits every goal you marked as a good start. Change the deck and play again - arrows compare with the last run that used the same settings.' },
-  { target: 'goldfish-stats', title: 'The numbers', body: 'When the commander comes down, missed land drops, the mana each turn and how many sevens are mulliganed.' },
-  { target: 'goldfish-stuck', title: 'Stuck in hand', body: 'Cards still in hand at the end in a good share of the games they were drawn - too expensive, or a colour the lands cannot make often enough.' },
-  { click: [tab('check'), '[data-check="playtest"]', '[data-tour-mode="best"]', '?[data-tour="best-find"]:not(:disabled)'], target: 'best-hand-cards', title: 'The best hand', body: 'The strongest seven the deck can open with, judged by your goals. It shows which cards make the deck\'s ideal start.' },
-  { click: [tab('check'), '[data-check="playtest"]', '[data-tour-mode="play"]', '?[data-tour="play-draw"]'], target: 'play-table', title: 'Play it yourself', body: 'Draw a seven, mulligan, then click cards to play them, click again to tap, and go turn by turn. Nothing here changes the deck.' },
+  { click: [tab('playtest')], target: 'goldfish-goals', title: 'Playtest: the answer first', body: 'The deck is played two thousand times on autopilot against goals taken from your Plan, and the answer comes first: how often it gets going the way you want, and the usual miss. Tap a goal to change it, add your own, or ask ✦ for suggestions you accept like the Plan\'s.' },
+  { click: [tab('playtest')], target: 'how-it-plays', title: 'How it plays', body: 'One line with every setting under it: who pilots (ramp first, dig for cards, hold up mana…), your keep rule and mulligans, a pretend table that removes and counters, and how many games. Save a setup as a preset.' },
+  { click: [tab('playtest')], target: 'playtest-modes', title: 'Ask it a question', body: 'Is it consistent? Compare it with an earlier version or another of your decks. Try a swap or more lands before you make the change. See which cards pull their weight, watch one game turn by turn, play a hand yourself, or play real games in Forge.' },
+  { click: [tab('playtest'), '[data-tour-mode="goldfish"]', '?[data-tour="best-find"]:not(:disabled)'], target: 'best-hand-cards', title: 'The best opening seven', body: 'The seven that meets your goals most often. It shows which cards make the deck\'s ideal start.' },
+  { click: [tab('playtest'), '[data-tour-mode="play"]', '?[data-tour="play-draw"]'], target: 'play-table', title: 'Play it yourself', body: 'Draw a seven, mulligan, then click cards to play them, click again to tap, and go turn by turn. Nothing here changes the deck.' },
 
   { click: [tab('chat'), '[data-tour="chat-list"] [data-tour-entry]'], target: 'chat-thread', title: 'Chat about the deck', body: 'Claude reads the plan, the deck and its tags, and looks things up - Scryfall, your collection, how often cards are played - shown above each answer. Suggestions can be sent to Tune, where they wait with the rest; nothing changes until you press one.' },
   { target: 'chat-composer', title: 'Ask anything', body: 'Type a question or tap a starter. Every chat is saved on the left; replies keep going if you leave the page.' },
@@ -115,7 +114,7 @@ export const GUIDES: Guide[] = [
     help: [
       'Your Commander decks. Make one from a commander, a pasted list, or an Archidekt link. Each deck\'s ⋯ duplicates, files or deletes it.',
       'Folders keep decks apart: ＋ New folder, then drag decks onto it. Find, filter, sort and New deck stay at the top as you scroll.',
-      'Open a deck for its tabs: Cards, Plan, Tune, Tags, Health, Playtest, Chat, Collection. Start with Plan.',
+      'Open a deck for its tabs: Cards, Plan, Tags, Tune, Check, Playtest and Chat. Start with Plan.',
       'Decks are private until you show one on your profile.',
     ],
     steps: [
@@ -132,7 +131,7 @@ export const GUIDES: Guide[] = [
     title: 'A deck',
     help: [
       'Start with Plan: what the deck does, its style, flip turn and guidelines. Everything else reads it. Cards: the list, grouped by type or tags.',
-      'Tune: pick what you want to do - finish the deck, find cards, swaps, cuts, fix a problem, lands. Suggestions wait until you accept them into Your changes, which you apply. Check: Health and Playtest, the deck\'s numbers. Tags: every card\'s role from the plan, and your tags; Cards shows which cards you own.',
+      'Tune: pick what you want to do - finish the deck, find cards, swaps, cuts, fix a problem, lands. Suggestions wait until you accept them into Your changes, which you apply. Check: the deck\'s numbers. Playtest: how it plays, over thousands of games or a hand you play yourself. Tags: every card\'s role from the plan, and your tags; Cards shows which cards you own.',
       'The ⋯ menu imports a list or a link, exports, sets the card size, renames, duplicates, changes the commander, and shows the deck on your profile.',
     ],
     steps: DECK_STEPS,

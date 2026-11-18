@@ -34,8 +34,9 @@ describe('cuts stop at 100', () => {
 describe('old tabs', () => {
   it('lead to where they live now', () => {
     expect(placeOf('tags')).toEqual({ tab: 'tags' });
-    expect(placeOf('health')).toEqual({ tab: 'check', check: 'health' });
-    expect(placeOf('playtest')).toEqual({ tab: 'check', check: 'playtest' });
+    expect(placeOf('health')).toEqual({ tab: 'check' });
+    expect(placeOf('check')).toEqual({ tab: 'check' });
+    expect(placeOf('playtest')).toEqual({ tab: 'playtest' });
     expect(placeOf('collection')).toMatchObject({ tab: 'cards', copies: true });
     expect(placeOf('suggestions')).toEqual({ tab: 'tune' });
     expect(placeOf('tune')).toEqual({ tab: 'tune' });

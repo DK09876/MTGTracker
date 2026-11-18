@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ScryfallCard } from './scryfall';
-import { bestHand, canPay, goldfish, playGame, rng, simCard, simDeck } from './goldfish';
+import { bestHand, canPay, gameSeed, goldfish, modelled, optionsOf, playGame, playMany, playNth, rng, simCard, simDeck, NO_TABLE } from './goldfish';
+import type { Goal } from './playtest-goals';
 
 const card = (name: string, extra: Partial<ScryfallCard>): ScryfallCard => ({ id: name, name, ...extra }) as ScryfallCard;
 
@@ -113,28 +114,41 @@ describe('the owner\'s settings', () => {
     ...Array.from({ length: 12 }, () => tagged(outlet, ['Discard outlet'])),
   ];
 
-  it('checks goals each game, and a good start is all the marked ones', () => {
+  const goal = (id: string, conds: Goal['conds'], by: number, weight: Goal['weight'] = 'must', extra: Partial<Goal> = {}): Goal => ({ id, conds, join: 'all', by, weight, ...extra });
+
+  it('checks goals each game, and a good start is every must goal', () => {
     const r = goldfish(deck, commander, 400, 3, 6, {
-      checks: [
-        { kind: 'commander', turn: 6, good: true },
-        { kind: 'mana', amount: 4, turn: 4, good: true },
-        { kind: 'card', tag: 'Discard outlet', how: 'hand', turn: 3 },
-        { kind: 'card', tag: 'Discard outlet', how: 'cast', turn: 3 },
+      goals: [
+        goal('cmd', [{ kind: 'commander' }], 6),
+        goal('mana', [{ kind: 'mana', amount: 4 }], 4),
+        goal('hand', [{ kind: 'cards', tag: 'Discard outlet', atLeast: 1, zone: 'hand' }], 3, 'nice'),
+        goal('cast', [{ kind: 'cards', tag: 'Discard outlet', atLeast: 1, zone: 'cast' }], 3, 'nice'),
       ],
     });
-    const [cmd, mana, inHand, cast] = r.checks.map((c) => c.share);
+    const [cmd, mana, inHand, cast] = r.goals.map((c) => c.share);
     // Twelve outlets in 99, eleven cards seen by turn 3 (seven plus a draw a turn): about 79%.
     expect(inHand).toBeGreaterThan(0.7);
     expect(inHand).toBeLessThan(0.88);
     expect(cast).toBeLessThanOrEqual(inHand);
     expect(r.goodStart!).toBeLessThanOrEqual(Math.min(cmd, mana));
     expect(r.goodStart!).toBeGreaterThan(0);
+    // By-turn curves rise to the share at the goal's turn.
+    expect(r.goals[0].byTurn[5]).toBeCloseTo(cmd);
+    // Past its turn a goal's curve keeps rising: the mana goal is met more often by turn 6 than by its turn 4.
+    expect(r.goals[1].byTurn[5]).toBeGreaterThanOrEqual(mana);
+    for (let t = 1; t < 6; t++) expect(r.goals[0].byTurn[t]).toBeGreaterThanOrEqual(r.goals[0].byTurn[t - 1]);
+  });
+
+  it('still reads the old goal shape', () => {
+    const r = goldfish(deck, commander, 200, 3, 6, { checks: [{ kind: 'commander', turn: 6, good: true }] });
+    expect(r.checks[0].share).toBeGreaterThan(0.5);
   });
 
   it('casts what the order puts first', () => {
-    const first = goldfish(deck, commander, 300, 5, 4, { order: [{ kind: 'tag', tag: 'Discard outlet' }, { kind: 'biggest' }], checks: [{ kind: 'card', tag: 'Discard outlet', how: 'cast', turn: 2 }] });
-    const last = goldfish(deck, commander, 300, 5, 4, { order: [{ kind: 'biggest' }], checks: [{ kind: 'card', tag: 'Discard outlet', how: 'cast', turn: 2 }] });
-    expect(first.checks[0].share).toBeGreaterThan(last.checks[0].share);
+    const g = [goal('c', [{ kind: 'cards', tag: 'Discard outlet', atLeast: 1, zone: 'cast' }], 2)];
+    const first = goldfish(deck, commander, 300, 5, 4, { order: [{ kind: 'tag', tag: 'Discard outlet' }, { kind: 'biggest' }], goals: g });
+    const last = goldfish(deck, commander, 300, 5, 4, { order: [{ kind: 'biggest' }], goals: g });
+    expect(first.goals[0].share).toBeGreaterThan(last.goals[0].share);
   });
 
   it('mulligans by the keep rule', () => {
@@ -144,10 +158,86 @@ describe('the owner\'s settings', () => {
     expect(strict.mulliganRate).toBeGreaterThan(0.5);
   });
 
-  it('keeps sent settings to what makes sense', async () => {
-    const { cleanGoldfishSettings, startingChecks } = await import('./goldfish');
+  it('keeps sent settings to what makes sense, and old checks become goals', async () => {
+    const { cleanGoldfishSettings } = await import('./goldfish');
     const s = cleanGoldfishSettings({ games: 7, turns: 99, order: [{ kind: 'tag' }, { kind: 'mana' }], checks: [{ kind: 'mana', amount: 5, turn: 40 }, { kind: 'card', tag: 'Ramp', how: 'cast', turn: 3, good: 1 }] });
-    expect([s.games, s.turns, s.order, s.checks]).toEqual([2000, 8, [{ kind: 'mana' }], [{ kind: 'card', tag: 'Ramp', how: 'cast', turn: 3, good: true }]]);
-    expect(startingChecks(4, 5)).toEqual([{ kind: 'commander', turn: 5, good: true }, { kind: 'mana', amount: 5, turn: 4, good: true }]);
+    expect([s.games, s.turns, s.order]).toEqual([2000, 8, [{ kind: 'mana' }]]);
+    expect(s.goals).toEqual([{ id: 'old1', conds: [{ kind: 'cards', tag: 'Ramp', atLeast: 1, zone: 'cast' }], join: 'all', by: 3, weight: 'must' }]);
+    expect(s.table).toEqual({ removal: 0, counter: 0, wipe: null });
+    expect(cleanGoldfishSettings({ table: { removal: 3, counter: 0.15, wipe: 1 } }).table).toEqual({ removal: 0.6, counter: 0.15, wipe: null });
+  });
+});
+
+describe('what cards do', () => {
+  const arcane = card('Arcane Signet', { type_line: 'Artifact', mana_cost: '{2}', cmc: 2, oracle_text: "{T}: Add one mana of any color in your commander's color identity." });
+  const divination = card('Divination', { type_line: 'Sorcery', mana_cost: '{2}{U}', cmc: 3, oracle_text: 'Draw two cards.' });
+  const arena = card('Phyrexian Arena', { type_line: 'Enchantment', mana_cost: '{1}{B}{B}', cmc: 3, oracle_text: 'At the beginning of your upkeep, you draw a card and you lose 1 life.' });
+  const tutor = card('Demonic Tutor', { type_line: 'Sorcery', mana_cost: '{1}{B}', cmc: 2, oracle_text: 'Search your library for a card, put that card into your hand, then shuffle.' });
+  const ritual = card('Dark Ritual', { type_line: 'Instant', mana_cost: '{B}', cmc: 1, oracle_text: 'Add {B}{B}{B}.' });
+  const treasure = card('Big Score', { type_line: 'Instant', mana_cost: '{3}{R}', cmc: 4, oracle_text: 'As an additional cost to cast this spell, discard a card.\nDraw two cards and create two Treasure tokens.' });
+  const wheel = card('Wheel of Fortune', { type_line: 'Sorcery', mana_cost: '{2}{R}', cmc: 3, oracle_text: 'Each player discards their hand, then draws seven cards.' });
+
+  it('reads a Signet that makes any colour of the commander as a rock', () => {
+    expect(simCard(arcane)).toMatchObject({ kind: 'rock', makes: 1, colors: ['W', 'U', 'B', 'R', 'G'] });
+  });
+  it('reads draw, engines, tutors, rituals, Treasures and wheels', () => {
+    expect(simCard(divination)).toMatchObject({ kind: 'spell', draws: 2 });
+    expect(simCard(arena)).toMatchObject({ engine: true, permanent: true });
+    expect(simCard(tutor)).toMatchObject({ tutor: true });
+    expect(simCard(ritual)).toMatchObject({ ritual: 3, instant: true });
+    expect(simCard(treasure)).toMatchObject({ draws: 2, treasures: 2 });
+    expect(simCard(wheel)).toMatchObject({ draws: 7, discardsHand: true });
+    expect(modelled(simCard(bear))).toBe(false);
+    expect(modelled(simCard(divination))).toBe(true);
+  });
+
+  it('draws more cards with draw spells in the deck', () => {
+    const lean = simDeck([{ card: island, quantity: 38 }, { card: bear, quantity: 61 }]);
+    const drawing = simDeck([{ card: island, quantity: 38 }, { card: bear, quantity: 41 }, { card: divination, quantity: 20 }]);
+    const seen = (d: typeof lean) => playMany(d, null, 200, 4, optionsOf({ turns: 6 })).reduce((n, l) => n + l.drawn.length, 0) / 200;
+    expect(seen(drawing)).toBeGreaterThan(seen(lean) + 1);
+  });
+
+  it('a tutor fetches the card a goal is missing', () => {
+    const key = card('The Key', { type_line: 'Artifact', mana_cost: '{3}', cmc: 3 });
+    const base = [{ card: island, quantity: 38 }, { card: bear, quantity: 50 }, { card: key, quantity: 1 }];
+    const g: Goal[] = [{ id: 'k', conds: [{ kind: 'cards', names: ['The Key'], atLeast: 1, zone: 'hand' }], join: 'all', by: 5, weight: 'must' }];
+    const without = goldfish(simDeck([...base, { card: bear, quantity: 10 }]), null, 300, 2, 6, { goals: g });
+    const withTutors = goldfish(simDeck([...base, { card: card('Any Tutor', { type_line: 'Sorcery', mana_cost: '{1}{U}', cmc: 2, oracle_text: 'Search your library for a card, put it into your hand, then shuffle.' }), quantity: 10 }]), null, 300, 2, 6, { goals: g });
+    expect(withTutors.goals[0].share).toBeGreaterThan(without.goals[0].share + 0.15);
+  });
+
+  it('the table removes the commander, which comes back with its tax', () => {
+    const deck = simDeck([{ card: forest, quantity: 20 }, { card: island, quantity: 18 }, { card: bear, quantity: 61 }]);
+    const calm = goldfish(deck, commander, 300, 6, 8, {});
+    const rough = goldfish(deck, commander, 300, 6, 8, { table: { removal: 0.5, counter: 0, wipe: null } });
+    expect(calm.commanderLost).toBe(0);
+    expect(rough.commanderLost).toBeGreaterThan(0.5);
+    // The commander is cast first on the same turn either way: removal comes later.
+    expect(rough.commanderBy[4]).toBeCloseTo(calm.commanderBy[4], 1);
+  });
+
+  it('holding mana up casts instants at the end of the turn and spends less on its own turn', () => {
+    const deck = simDeck([{ card: island, quantity: 38 }, { card: bear, quantity: 31 }, { card: counter, quantity: 30 }]);
+    const tapOut = playMany(deck, null, 200, 3, optionsOf({ turns: 8 }));
+    const hold = playMany(deck, null, 200, 3, optionsOf({ turns: 8, hold: { mana: 2, from: 3 } }));
+    const counters = (ls: typeof hold) => ls.reduce((n, l) => n + l.spells.slice(2).reduce((a, b) => a + b, 0), 0);
+    expect(counters(hold)).toBeGreaterThan(0);
+    expect(hold[0].mana).toEqual(tapOut[0].mana);
+  });
+
+  it('gives each game its own seed, the same for any deck', () => {
+    expect(gameSeed(1, 5)).toBe(gameSeed(1, 5));
+    expect(gameSeed(1, 5)).not.toBe(gameSeed(1, 6));
+    expect(gameSeed(1, 5, 1)).not.toBe(gameSeed(1, 5));
+    const deck = simDeck([{ card: forest, quantity: 38 }, { card: bear, quantity: 61 }]);
+    expect(playNth(deck, null, 1, 7, optionsOf({ turns: 5 }))).toEqual(playNth(deck, null, 1, 7, optionsOf({ turns: 5 })));
+  });
+
+  it('keeps a turn-by-turn record when asked', () => {
+    const deck = simDeck([{ card: forest, quantity: 38 }, { card: bear, quantity: 61 }]);
+    const log = playNth(deck, commander, 1, 0, { ...optionsOf({ turns: 5 }), record: true, table: NO_TABLE });
+    expect(log.record).toHaveLength(5);
+    expect(log.record![0].land).toBe('Forest');
   });
 });

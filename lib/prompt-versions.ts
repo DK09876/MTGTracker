@@ -10,13 +10,14 @@ export const PROMPT_VERSIONS = {
   essentials: 'essentials-3',
   upgrades: 'upgrades-6',
   cutReview: 'cut-review-3',
-  chat: 'chat-10',
+  chat: 'chat-11',
   planRead: 'plan-read-3',
   planPass: 'plan-pass-4',
   planHelp: 'plan-help-5',
   tagsAi: 'tags-6',
   trim: 'trim-6',
   trimApproach: 'trim-approach-5',
+  playtestHelp: 'playtest-help-1',
 } as const;
 
 export type PromptName = keyof typeof PROMPT_VERSIONS;

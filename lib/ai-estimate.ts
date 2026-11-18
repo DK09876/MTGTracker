@@ -20,6 +20,8 @@ export const PER_100: Record<string, number> = {
   'refine tags': 0.152,
   'trim: write the approach': 0.027,
   'trim: rank the cuts (opus)': 0.18,
+  // A guess until real runs are measured: the Plan helper's facts plus a short answer.
+  'playtest suggestions': 0.1,
 };
 
 /** About 40% of a call is fixed (the instructions); the rest grows with the deck. */

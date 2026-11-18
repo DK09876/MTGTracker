@@ -20,6 +20,7 @@ import CardText, { CardLink, MoreCardNames } from './CardText';
 import CardName from './CardName';
 import ListControls, { GroupHead, sortRows, useFilterFallback, useListView, useShown, type ListSort } from './ListControls';
 import ManaCost from './ManaCost';
+import PlaytestChip from './PlaytestChip';
 import { C } from './PlanTab';
 import Tip from './Tip';
 import { AI_READS } from '@/lib/ai-reads';
@@ -376,7 +377,7 @@ export default function DeckUpgrades({ listId, version, onChanged, onTab, onCard
             <div key={g.key} className="flex flex-col" data-upgrades-group={g.key}>
               <GroupHead title={g.title} count={g.rows.length} extra={lv.filter !== 'all' ? `${rows.length} shown` : ''} folded={folded} onToggle={() => setLv({ folded: folded ? lv.folded.filter((x) => x !== g.key) : [...lv.folded, g.key] })} />
               {!folded && rows.map((i) => (
-                <Row key={i.name} item={i} state={stateOf(i.name)} where={whereOf(i.name)} text={choices[i.name]?.text ?? ''} noRoom={noRoom.has(i.name) ? `No room under bracket ${view.bracket} now: Skip a Game Changer above, or this one won’t go in` : ''}
+                <Row key={i.name} listId={listId} item={i} state={stateOf(i.name)} where={whereOf(i.name)} text={choices[i.name]?.text ?? ''} noRoom={noRoom.has(i.name) ? `No room under bracket ${view.bracket} now: Skip a Game Changer above, or this one won’t go in` : ''}
                   name={nameOf(i.name, i.card.id, i.card.image)} outName={i.out ? nameOf(i.out.name, i.out.id, i.out.image, '') : null}
                   onSet={(c) => choose(i, { choice: c })} onText={(t) => choose(i, { text: t })} onWhere={(w) => choose(i, { where: w })} />
               ))}
@@ -428,8 +429,8 @@ function Changes({ changes }: { changes: NonNullable<NonNullable<UpgradesView['r
  * me; the card, its cost, where the copy is and what it replaces (with the row's menu: into the deck, or the
  * Maybeboard instead); Claude's reason with what the swap does to the job counts; the owner's reason line.
  */
-function Row({ item, state, where, text, name, outName, onSet, onText, onWhere, noRoom }: {
-  item: UpgradeItem; state: UpgradeChoice; where: UpgradeWhere; text: string; name: React.ReactNode; outName: React.ReactNode | null; noRoom: string;
+function Row({ listId, item, state, where, text, name, outName, onSet, onText, onWhere, noRoom }: {
+  listId: string; item: UpgradeItem; state: UpgradeChoice; where: UpgradeWhere; text: string; name: React.ReactNode; outName: React.ReactNode | null; noRoom: string;
   onSet: (c: UpgradeChoice) => void; onText: (t: string) => void; onWhere: (w: UpgradeWhere) => void;
 }) {
   const buy = isBuy(item.own);
@@ -469,6 +470,7 @@ function Row({ item, state, where, text, name, outName, onSet, onText, onWhere, 
           {item.wasBuy && <span className="text-[12px] text-emerald-300">Claude called it one to buy; you have it.</span>}
           {item.warn.map((w) => <span key={w} className="text-[12px] text-amber-300">{w}</span>)}
           {noRoom && <span className="text-[12px] font-semibold text-[#f0714f]" data-upgrades-noroom>{noRoom}</span>}
+          {item.out && !item.card.land && <PlaytestChip listId={listId} into={{ name: item.name, manaCost: item.card.manaCost, typeLine: item.card.typeLine, text: item.card.text, cmc: item.card.cmc }} out={item.out.name} />}
         </span>
         <span className="relative col-span-2 min-w-0 @[44rem]:col-span-1">
           <input value={text} onChange={(e) => onText(e.target.value)} maxLength={300} data-col="reason" title={text.trim() || undefined}

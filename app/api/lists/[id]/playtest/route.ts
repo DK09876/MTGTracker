@@ -1,45 +1,46 @@
 /**
- * A deck's playtest settings: the keep rule (Health and Playtest share it),
- * the goldfish settings and saved presets, and each card's tags - built-in
- * and the owner's - so the page can deal and play hands by them.
+ * The Playtest tab (lib/playtest-server.ts, lib/playtest-help.ts).
  *
- * GET: all of that. PUT {settings?, presets?}: save either.
+ * GET: the deck's saved test (goals, how it plays, keep rule), presets, each
+ * card's tags, the Plan's facts and the goals it suggests, the owner's other
+ * decks and this deck's snapshots, and the ✦ helper's last run.
+ *   ?deck=<id>      another of the owner's decks, to compare against
+ *   ?snapshot=<id>  this deck as a snapshot left it
+ * PUT {settings?, presets?}: save either.
+ * POST {action: 'suggest', lastRun?, message?}: ask the ✦ helper in the
+ *   background (Opus); 503 with no Claude key. Any other action is an answer
+ *   to a suggestion (HelpAction). Both answer the helper's view.
  */
 
 import { NextResponse } from 'next/server';
 
-import { cardsInList, deckTags } from '@/lib/db';
+import { modelById, ModelError } from '@/lib/ai';
+import { cardsInList } from '@/lib/db';
 import { playtestFor, savePlaytest } from '@/lib/deck-plan';
-import { deckRoles } from '@/lib/deck-roles';
+import { latestJob, startJob } from '@/lib/jobs';
+import { startingGoals } from '@/lib/playtest-goals';
+import { actOnHelp, helpView, PLAYTEST_HELP_MODEL, runPlaytestHelp, type HelpAction } from '@/lib/playtest-help';
+import { cardTags, otherDeck, planFactsFor, playtestPage, snapshotDeck } from '@/lib/playtest-server';
 import { requireList } from '@/lib/profile-route';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-async function cardTags(id: string) {
-  const main = cardsInList(id).filter((c) => c.board === 'main');
-  const roles = await deckRoles(id, main).catch(() => []);
-  const tags = deckTags(id);
-  const names = new Map(tags.tags.filter((t) => t.status === 'accepted').map((t) => [t.id, t.name]));
-  const byKey = new Map(main.map((c) => [c.card.oracle_id ?? c.card.id, c.card.name]));
-  const of: Record<string, string[]> = {};
-  const add = (name: string, tag: string) => { of[name] = [...new Set([...(of[name] ?? []), tag])]; };
-  for (const r of roles) for (const n of r.cards) add(n, r.label);
-  for (const ct of tags.cardTags) {
-    const name = byKey.get(ct.key);
-    if (ct.on && name && names.has(ct.tagId)) add(name, names.get(ct.tagId)!);
-  }
-  const builtIn = roles.filter((r) => r.count > 0).map((r) => r.label);
-  return { of, tagNames: [...names.values(), ...builtIn.filter((b) => ![...names.values()].includes(b))], main };
-}
-
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const owned = requireList(request, id);
   if (owned instanceof NextResponse) return owned;
-  const tags = await cardTags(id);
-  const play = playtestFor(id, owned.list.commander, tags.main);
-  return NextResponse.json({ ...play, cardTags: tags.of, tagNames: tags.tagNames });
+  const q = new URL(request.url).searchParams;
+  if (q.get('deck')) {
+    const other = await otherDeck(q.get('deck')!, owned.profile);
+    return other ? NextResponse.json(other) : NextResponse.json({ error: 'That deck isn’t one of yours.' }, { status: 404 });
+  }
+  if (q.get('snapshot')) {
+    const snap = snapshotDeck(id, q.get('snapshot')!);
+    return snap ? NextResponse.json(snap) : NextResponse.json({ error: 'That snapshot is gone.' }, { status: 404 });
+  }
+  const page = await playtestPage(owned.list, owned.profile);
+  return NextResponse.json({ ...page, help: helpView(owned.list), helpJob: latestJob('playtesthelp', id) });
 }
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -48,6 +49,29 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   if (owned instanceof NextResponse) return owned;
   const body = await request.json().catch(() => ({})) as { settings?: unknown; presets?: unknown };
   const main = cardsInList(id).filter((c) => c.board === 'main');
-  const current = playtestFor(id, owned.list.commander, main);
+  const tags = await cardTags(id, main);
+  const facts = await planFactsFor(owned.list, main, tags.tagNames);
+  const current = playtestFor(id, owned.list.commander, main, () => startingGoals(facts));
   return NextResponse.json(savePlaytest(id, body, current));
+}
+
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const owned = requireList(request, id);
+  if (owned instanceof NextResponse) return owned;
+  const { list, profile } = owned;
+  const b = await request.json().catch(() => ({})) as ({ action: 'suggest'; lastRun?: string; message?: string } | HelpAction);
+  if (b.action === 'suggest') {
+    const model = modelById(PLAYTEST_HELP_MODEL, [], { profile, feature: 'tagging', label: list.name });
+    if (!model) return NextResponse.json({ error: 'No Claude key is set on the server. Everything else on this page works without one.' }, { status: 503 });
+    const job = startJob({ kind: 'playtesthelp', label: 'AI playtest suggestions', subject: list.name, profileId: profile, listId: id, errorLevel: (e) => (e instanceof ModelError ? 'warn' : 'error') },
+      async ({ progress }) => ({ runId: await runPlaytestHelp(model, list, profile, { lastRun: typeof b.lastRun === 'string' ? b.lastRun : undefined, message: typeof b.message === 'string' ? b.message : undefined }, progress) }));
+    return NextResponse.json({ help: helpView(list), helpJob: job });
+  }
+  await actOnHelp(list, b);
+  const main = cardsInList(id).filter((c) => c.board === 'main');
+  const tags = await cardTags(id, main);
+  const facts = await planFactsFor(list, main, tags.tagNames);
+  const play = playtestFor(id, list.commander, main, () => startingGoals(facts));
+  return NextResponse.json({ help: helpView(list), helpJob: latestJob('playtesthelp', id), settings: play.settings });
 }

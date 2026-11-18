@@ -313,7 +313,11 @@ Doing it here, or opening a page:
     ownership notes, no proposed swaps: the Upgrades button does that, each
     with the card it replaces.
   - tags: sorting the deck into groups, retagging it.
-  - check: the mana, the curve, how the deck plays.
+  - check: the deck's health in numbers: the mana, the curve, the bracket.
+  - playtest: how the deck plays over thousands of games: how consistent
+    it is, an earlier version or another deck against it, whether a swap or
+    more lands would help, which cards pull their weight, real games
+    against the owner's other decks.
   - plan: what the deck is trying to do, its bracket or budget.
 - Up to ${CHAT_CHANGE_LIMIT} changes of one kind in one answer. Past that, propose the best
   ${CHAT_CHANGE_LIMIT} and open the page for the rest.
@@ -384,11 +388,11 @@ export const CHAT_TOOLS: Anthropic.Beta.BetaTool[] = [
   },
   {
     name: 'open_page',
-    description: `A button under your answer that opens one of this deck's pages, for a job the page does better than Chat: trim (many cuts; cut: how many, or cut_to: the size to cut to), finish (fill from the owner's cards; add: how many), upgrades (what would make a finished deck better, from their cards or to buy, each with the card it replaces), tags (sort into groups), check (mana, curve, how it plays), plan (what the deck is for, bracket, budget). why: one sentence. At most once per reply.`,
+    description: `A button under your answer that opens one of this deck's pages, for a job the page does better than Chat: trim (many cuts; cut: how many, or cut_to: the size to cut to), finish (fill from the owner's cards; add: how many), upgrades (what would make a finished deck better, from their cards or to buy, each with the card it replaces), tags (sort into groups), check (mana, curve, bracket), playtest (how it plays over many games: consistency, comparing versions or decks, testing a swap or land count, real games), plan (what the deck is for, bracket, budget). why: one sentence. At most once per reply.`,
     input_schema: {
       type: 'object',
       properties: {
-        page: { type: 'string', enum: ['trim', 'finish', 'upgrades', 'tags', 'check', 'plan'] }, why: { type: 'string' }, cut: { type: 'number' }, cut_to: { type: 'number' }, add: { type: 'number' },
+        page: { type: 'string', enum: ['trim', 'finish', 'upgrades', 'tags', 'check', 'playtest', 'plan'] }, why: { type: 'string' }, cut: { type: 'number' }, cut_to: { type: 'number' }, add: { type: 'number' },
         answer: { type: 'string', description: 'Your full answer in words, shown above the button. When you also call propose_changes, give the answer in one of the two calls only (leave this one empty), and don\'t write it again as text.' },
       },
       required: ['page', 'why', 'answer'],

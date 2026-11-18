@@ -26,7 +26,8 @@ import { randomUUID } from 'crypto';
 import { cleanSettings, CUT_RULES, NO_SETTINGS, type CutSettings } from './cut-rules';
 import { cachedRoles, database } from './db';
 import { BASE_RANGES, JOB_LABELS, landNumber, rampRange, type JobId, type LandNumber } from './deck-numbers';
-import { cleanGoldfishSettings, DEFAULT_SETTINGS, startingChecks, type GoldfishSettings } from './goldfish';
+import { cleanGoldfishSettings, DEFAULT_SETTINGS, type GoldfishSettings } from './goldfish';
+import type { Goal as PlaytestGoal } from './playtest-goals';
 import { COMMANDER_ROLES, PROTECTION_BY_LEAN, type CommanderRole, type DeckBuild, type Lean, type Stages } from './plan-detect';
 import { fixRoles, ROLES_VERSION } from './roles';
 import type { ScryfallCard } from './scryfall';
@@ -629,12 +630,21 @@ function playDb() {
 
 export interface PlaytestPreset { name: string; settings: GoldfishSettings }
 
-/** The deck's goldfish settings (its keep rule included), or a start from its plan. */
-export function playtestFor(listId: string, commander: ScryfallCard | null, cards: Array<{ card: ScryfallCard; quantity: number }>): { settings: GoldfishSettings; presets: PlaytestPreset[]; saved: boolean } {
+/**
+ * The deck's playtest settings (its keep rule included), or a start: the
+ * goals `defaults` makes from the Plan (lib/playtest-goals.ts startingGoals),
+ * else the commander on curve and the flip turn's mana.
+ */
+export function playtestFor(listId: string, commander: ScryfallCard | null, cards: Array<{ card: ScryfallCard; quantity: number }>, defaults?: () => PlaytestGoal[]): { settings: GoldfishSettings; presets: PlaytestPreset[]; saved: boolean } {
   const r = playDb().get('SELECT settings, presets FROM deck_playtest WHERE listId = ?', [listId]) as { settings: string; presets: string } | null;
   if (r) return { settings: cleanGoldfishSettings(JSON.parse(r.settings)), presets: (JSON.parse(r.presets) as PlaytestPreset[]).map((p) => ({ name: p.name, settings: cleanGoldfishSettings(p.settings) })), saved: true };
+  if (defaults) return { settings: { ...DEFAULT_SETTINGS, goals: defaults() }, presets: [], saved: false };
   const flip = planFor(listId, '', commander, cards).flip.value;
-  return { settings: { ...DEFAULT_SETTINGS, checks: startingChecks(commander?.cmc ?? null, flip) }, presets: [], saved: false };
+  const goals: PlaytestGoal[] = [
+    ...(commander ? [{ id: 'plan-commander', conds: [{ kind: 'commander' as const }], join: 'all' as const, by: Math.min(10, Math.max(2, Math.round(commander.cmc ?? 4) + 1)), weight: 'must' as const, source: 'plan' as const }] : []),
+    { id: 'plan-flip', conds: [{ kind: 'mana', amount: Math.max(3, flip) }], join: 'all', by: Math.min(10, Math.max(2, flip)), weight: 'must', source: 'plan' },
+  ];
+  return { settings: { ...DEFAULT_SETTINGS, goals }, presets: [], saved: false };
 }
 
 export function savePlaytest(listId: string, change: { settings?: unknown; presets?: unknown }, current: { settings: GoldfishSettings; presets: PlaytestPreset[] }): { settings: GoldfishSettings; presets: PlaytestPreset[] } {

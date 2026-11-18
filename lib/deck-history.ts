@@ -305,7 +305,7 @@ export function snapshots(listId: string): Snapshot[] {
     });
 }
 
-function snapshotState(listId: string, id: string): DeckState | null {
+export function snapshotState(listId: string, id: string): DeckState | null {
   const r = db().get('SELECT state FROM deck_snapshots WHERE listId = ? AND id = ?', [listId, id]) as { state: string } | null;
   return r ? JSON.parse(r.state) as DeckState : null;
 }

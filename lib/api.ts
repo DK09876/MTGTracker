@@ -875,17 +875,40 @@ export const changePlan = (listId: string, change: PlanChange) => send(`lists/${
 export interface CutReviewState { review: CutReview | null; settled?: { cut: string[]; kept: string[] }; job: Job | null }
 export const cutReview = (listId: string) => get<CutReviewState>(paths.review(listId));
 
-/** A deck's playtest settings, presets, and each card's tags by name. */
+/** A deck's playtest: its saved test, presets, each card's tags by name, the Plan's goals, decks and snapshots to compare, and the ✦ helper. */
 export interface PlaytestState {
   settings: GoldfishSettings;
   presets: Array<{ name: string; settings: GoldfishSettings }>;
   saved: boolean;
   cardTags: Record<string, string[]>;
   tagNames: string[];
+  plan?: import('./playtest-goals').PlanFacts;
+  planGoals?: import('./playtest-goals').Goal[];
+  decks?: import('./playtest-server').OtherDeck[];
+  snapshots?: import('./playtest-server').SnapshotRef[];
+  help?: import('./playtest-help').HelpView;
+  helpJob?: Job | null;
 }
 export const deckPlaytest = (listId: string) => get<PlaytestState>(paths.playtest(listId));
 export const savePlaytest = (listId: string, change: { settings?: GoldfishSettings; presets?: PlaytestState['presets'] }) =>
   send(`lists/${listId}/playtest`, 'PUT', change).then(json<{ settings: GoldfishSettings; presets: PlaytestState['presets'] }>);
+/** Another of your decks, or this one as a snapshot left it, to play against the same goals. */
+export interface PlaytestDeck { name: string; commander: ScryfallCard | null; cards: Array<{ card: ScryfallCard; quantity: number }>; cardTags?: Record<string, string[]> }
+export const playtestDeck = (listId: string, deckId: string) => get<PlaytestDeck>(`lists/${listId}/playtest?deck=${encodeURIComponent(deckId)}`);
+export const playtestSnapshot = (listId: string, snapId: string) => get<PlaytestDeck>(`lists/${listId}/playtest?snapshot=${encodeURIComponent(snapId)}`);
+/** Real games in Forge (lib/forge.ts). */
+export type ForgeRun = import('./forge').ForgeRunSummary;
+export interface ForgeState { status: import('./forge').ForgeStatus; runs: ForgeRun[]; latest: ForgeRun | null; job: Job | null; busy: boolean }
+export const forgeState = (listId: string) => fetch(url(`lists/${listId}/playtest/forge`)).then(json<ForgeState>);
+export const forgeRun = (listId: string, runId: string) => fetch(url(`lists/${listId}/playtest/forge?run=${encodeURIComponent(runId)}`)).then(json<{ run: ForgeRun }>);
+export const forgeGame = (listId: string, runId: string, n: number) => get<{ game: import('./forge-log').ForgeGame }>(`lists/${listId}/playtest/forge?run=${encodeURIComponent(runId)}&game=${n}`);
+export const startForge = (listId: string, decks: string[], games: number) => send(`lists/${listId}/playtest/forge`, 'POST', { decks, games }).then(json<{ job: Job }>).finally(jobsChanged);
+export type PlaytestHelpAction = import('./playtest-help').HelpAction | { action: 'suggest'; lastRun?: string; message?: string };
+export const playtestHelp = (listId: string, act: PlaytestHelpAction) => {
+  const work = send(`lists/${listId}/playtest`, 'POST', act).then(json<{ help: import('./playtest-help').HelpView; helpJob: Job | null; settings?: GoldfishSettings }>);
+  if (act.action !== 'suggest') return work.finally(() => forgetDeck(listId));
+  return spending(work.finally(jobsChanged));
+};
 
 // --- Tune ----------------------------------------------------------------------
 

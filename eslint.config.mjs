@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     "scripts/**",
     // Tesseract's worker and engine, copied in from node_modules at build.
     "public/tesseract/**",
+    // The databases, and Forge when it is unpacked there (lib/forge.ts): not the app's code.
+    "data/**",
   ]),
   {
     rules: {

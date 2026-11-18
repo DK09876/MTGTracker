@@ -1,0 +1,552 @@
+Mulligan: Ai(1)-AzulaMadness has mulliganed down to 6 cards.
+Mulligan: Ai(2)-AzulaStormsample has mulliganed down to 6 cards.
+Mulligan: Ai(1)-AzulaMadness has kept a hand of 6 cards
+Mulligan: Ai(2)-AzulaStormsample has kept a hand of 6 cards
+Turn: Turn 1 (Ai(1)-AzulaMadness)
+Phase: Ai(1)-AzulaMadness' Untap step
+Phase: Ai(1)-AzulaMadness' Upkeep step
+Phase: Ai(1)-AzulaMadness' Draw step
+Phase: Ai(1)-AzulaMadness' Main phase, precombat
+Replacement Effect: This land enters tapped unless you control two or more basic lands.
+Land: Ai(1)-AzulaMadness played Scorched Geyser (28)
+Phase: Ai(1)-AzulaMadness' Beginning of Combat Step
+Phase: Ai(1)-AzulaMadness' Declare Attackers Step
+Phase: Ai(1)-AzulaMadness' Declare Blockers Step
+Phase: Ai(1)-AzulaMadness' First Strike Damage Step
+Phase: Ai(1)-AzulaMadness' Combat Damage Step
+Phase: Ai(1)-AzulaMadness' End of Combat Step
+Phase: Ai(1)-AzulaMadness' Main phase, postcombat
+Phase: Ai(1)-AzulaMadness' End step
+Phase: Ai(1)-AzulaMadness' Cleanup step
+Turn: Turn 2 (Ai(2)-AzulaStormsample)
+Phase: Ai(2)-AzulaStormsample's Untap step
+Phase: Ai(2)-AzulaStormsample's Upkeep step
+Phase: Ai(2)-AzulaStormsample's Draw step
+Phase: Ai(2)-AzulaStormsample's Main phase, precombat
+Life: Life: Ai(2)-AzulaStormsample 40 > 38
+Replacement Effect: As Steam Vents enters, you may pay 2 life. If you don't, it enters tapped.
+Land: Ai(2)-AzulaStormsample played Steam Vents (170)
+Phase: Ai(2)-AzulaStormsample's Beginning of Combat Step
+Phase: Ai(2)-AzulaStormsample's Declare Attackers Step
+Phase: Ai(2)-AzulaStormsample's Declare Blockers Step
+Phase: Ai(2)-AzulaStormsample's First Strike Damage Step
+Phase: Ai(2)-AzulaStormsample's Combat Damage Step
+Phase: Ai(2)-AzulaStormsample's End of Combat Step
+Phase: Ai(2)-AzulaStormsample's Main phase, postcombat
+Phase: Ai(2)-AzulaStormsample's End step
+Phase: Ai(2)-AzulaStormsample's Cleanup step
+Turn: Turn 3 (Ai(1)-AzulaMadness)
+Phase: Ai(1)-AzulaMadness' Untap step
+Phase: Ai(1)-AzulaMadness' Upkeep step
+Phase: Ai(1)-AzulaMadness' Draw step
+Phase: Ai(1)-AzulaMadness' Main phase, precombat
+Replacement Effect: This land enters tapped unless you control a basic land.
+Land: Ai(1)-AzulaMadness played Fire Nation Palace (77)
+Phase: Ai(1)-AzulaMadness' Beginning of Combat Step
+Phase: Ai(1)-AzulaMadness' Declare Attackers Step
+Phase: Ai(1)-AzulaMadness' Declare Blockers Step
+Phase: Ai(1)-AzulaMadness' First Strike Damage Step
+Phase: Ai(1)-AzulaMadness' Combat Damage Step
+Phase: Ai(1)-AzulaMadness' End of Combat Step
+Phase: Ai(1)-AzulaMadness' Main phase, postcombat
+Mana: Scorched Geyser (28) - {T}: Add {U}.
+Add To Stack: Ai(1)-AzulaMadness cast Brainstorm
+Resolve Stack: Brainstorm (20) - Ai(1)-AzulaMadness draws three cards, then puts two cards from their hand on top of their library in any order.
+Phase: Ai(1)-AzulaMadness' End step
+Phase: Ai(1)-AzulaMadness' Cleanup step
+Turn: Turn 4 (Ai(2)-AzulaStormsample)
+Phase: Ai(2)-AzulaStormsample's Untap step
+Phase: Ai(2)-AzulaStormsample's Upkeep step
+Phase: Ai(2)-AzulaStormsample's Draw step
+Phase: Ai(2)-AzulaStormsample's Main phase, precombat
+Land: Ai(2)-AzulaStormsample played Island (155)
+Phase: Ai(2)-AzulaStormsample's Beginning of Combat Step
+Phase: Ai(2)-AzulaStormsample's Declare Attackers Step
+Phase: Ai(2)-AzulaStormsample's Declare Blockers Step
+Phase: Ai(2)-AzulaStormsample's First Strike Damage Step
+Phase: Ai(2)-AzulaStormsample's Combat Damage Step
+Phase: Ai(2)-AzulaStormsample's End of Combat Step
+Phase: Ai(2)-AzulaStormsample's Main phase, postcombat
+Mana: Steam Vents (170) - {T}: Add {R}.
+Mana: Island (155) - {T}: Add {U}.
+Add To Stack: Ai(2)-AzulaStormsample cast Desperate Ritual
+Resolve Stack: Desperate Ritual (137) - Ai(2)-AzulaStormsample adds {R}{R}{R}.
+Add To Stack: Ai(2)-AzulaStormsample cast Electro, Assaulting Battery
+Resolve Stack: Electro, Assaulting Battery - Creature 2 / 3
+Phase: Ai(2)-AzulaStormsample's End step
+Phase: Ai(2)-AzulaStormsample's Cleanup step
+Turn: Turn 5 (Ai(1)-AzulaMadness)
+Phase: Ai(1)-AzulaMadness' Untap step
+Phase: Ai(1)-AzulaMadness' Upkeep step
+Mana: Scorched Geyser (28) - {T}: Add {R}.
+Add To Stack: Ai(1)-AzulaMadness cast Lightning Bolt targeting [Electro, Assaulting Battery (145)]
+Damage: Lightning Bolt (22) deals 3 damage to Electro, Assaulting Battery (145).
+Resolve Stack: Lightning Bolt (22) - Lightning Bolt (22) deals 3 damage to Electro, Assaulting Battery (145).
+Zone Change: Electro, Assaulting Battery (145) was put into Graveyard from Battlefield.
+Add To Stack: Ai(2)-AzulaStormsample triggered Electro, Assaulting Battery
+Resolve Stack: When Electro leaves the battlefield, you may pay {X}. When you do, he deals X damage to target player. [Zone Changer: Electro, Assaulting Battery (145)]
+Add To Stack: Ai(2)-AzulaStormsample triggered Electro, Assaulting Battery targeting [Ai(1)-AzulaMadness]
+Resolve Stack: When you do, he deals X damage to target player. (Targeting: [[Ai(1)-AzulaMadness]])
+Phase: Ai(1)-AzulaMadness' Draw step
+Phase: Ai(1)-AzulaMadness' Main phase, precombat
+Land: Ai(1)-AzulaMadness played Mountain (53)
+Phase: Ai(1)-AzulaMadness' Beginning of Combat Step
+Phase: Ai(1)-AzulaMadness' Declare Attackers Step
+Phase: Ai(1)-AzulaMadness' Declare Blockers Step
+Phase: Ai(1)-AzulaMadness' First Strike Damage Step
+Phase: Ai(1)-AzulaMadness' Combat Damage Step
+Phase: Ai(1)-AzulaMadness' End of Combat Step
+Phase: Ai(1)-AzulaMadness' Main phase, postcombat
+Mana: Mountain (53) - {T}: Add {R}.
+Mana: Fire Nation Palace (77) - {T}: Add {R}.
+Add To Stack: Ai(1)-AzulaMadness cast Talisman of Dominance
+Resolve Stack: Talisman of Dominance
+Phase: Ai(1)-AzulaMadness' End step
+Phase: Ai(1)-AzulaMadness' Cleanup step
+Turn: Turn 6 (Ai(2)-AzulaStormsample)
+Phase: Ai(2)-AzulaStormsample's Untap step
+Phase: Ai(2)-AzulaStormsample's Upkeep step
+Phase: Ai(2)-AzulaStormsample's Draw step
+Phase: Ai(2)-AzulaStormsample's Main phase, precombat
+Land: Ai(2)-AzulaStormsample played Swamp (182)
+Phase: Ai(2)-AzulaStormsample's Beginning of Combat Step
+Phase: Ai(2)-AzulaStormsample's Declare Attackers Step
+Phase: Ai(2)-AzulaStormsample's Declare Blockers Step
+Phase: Ai(2)-AzulaStormsample's First Strike Damage Step
+Phase: Ai(2)-AzulaStormsample's Combat Damage Step
+Phase: Ai(2)-AzulaStormsample's End of Combat Step
+Phase: Ai(2)-AzulaStormsample's Main phase, postcombat
+Mana: Steam Vents (170) - {T}: Add {R}.
+Mana: Swamp (182) - {T}: Add {B}.
+Add To Stack: Ai(2)-AzulaStormsample cast Harmonic Prodigy
+Resolve Stack: Harmonic Prodigy - Creature 1 / 3
+Phase: Ai(2)-AzulaStormsample's End step
+Phase: Ai(2)-AzulaStormsample's Cleanup step
+Turn: Turn 7 (Ai(1)-AzulaMadness)
+Phase: Ai(1)-AzulaMadness' Untap step
+Phase: Ai(1)-AzulaMadness' Upkeep step
+Damage: Talisman of Dominance (3) deals 1 non-combat damage to Ai(1)-AzulaMadness.
+Life: Life: Ai(1)-AzulaMadness 40 > 39
+Mana: Talisman of Dominance (3) - {T}: Add {U} or {B}. Talisman of Dominance deals 1 damage to you. 
+Mana: Mountain (53) - {T}: Add {R}.
+Mana: Scorched Geyser (28) - {T}: Add {R}.
+Add To Stack: Ai(1)-AzulaMadness cast Soul Shatter
+Zone Change: Harmonic Prodigy (144) was put into Graveyard from Battlefield.
+Resolve Stack: Soul Shatter (70) - Each opponent sacrifices a creature or planeswalker with the highest mana value among creatures and planeswalkers they control. 
+Phase: Ai(1)-AzulaMadness' Draw step
+Phase: Ai(1)-AzulaMadness' Main phase, precombat
+Land: Ai(1)-AzulaMadness played Darkwater Catacombs (97)
+Phase: Ai(1)-AzulaMadness' Beginning of Combat Step
+Phase: Ai(1)-AzulaMadness' Declare Attackers Step
+Phase: Ai(1)-AzulaMadness' Declare Blockers Step
+Phase: Ai(1)-AzulaMadness' First Strike Damage Step
+Phase: Ai(1)-AzulaMadness' Combat Damage Step
+Phase: Ai(1)-AzulaMadness' End of Combat Step
+Phase: Ai(1)-AzulaMadness' Main phase, postcombat
+Phase: Ai(1)-AzulaMadness' End step
+Phase: Ai(1)-AzulaMadness' Cleanup step
+Turn: Turn 8 (Ai(2)-AzulaStormsample)
+Phase: Ai(2)-AzulaStormsample's Untap step
+Phase: Ai(2)-AzulaStormsample's Upkeep step
+Phase: Ai(2)-AzulaStormsample's Draw step
+Phase: Ai(2)-AzulaStormsample's Main phase, precombat
+Land: Ai(2)-AzulaStormsample played Island (158)
+Phase: Ai(2)-AzulaStormsample's Beginning of Combat Step
+Phase: Ai(2)-AzulaStormsample's Declare Attackers Step
+Phase: Ai(2)-AzulaStormsample's Declare Blockers Step
+Phase: Ai(2)-AzulaStormsample's First Strike Damage Step
+Phase: Ai(2)-AzulaStormsample's Combat Damage Step
+Phase: Ai(2)-AzulaStormsample's End of Combat Step
+Phase: Ai(2)-AzulaStormsample's Main phase, postcombat
+Mana: Swamp (182) - {T}: Add {B}.
+Mana: Steam Vents (170) - {T}: Add {R}.
+Mana: Island (155) - {T}: Add {U}.
+Mana: Island (158) - {T}: Add {U}.
+Add To Stack: Ai(2)-AzulaStormsample cast Fire Lord Azula
+Resolve Stack: Fire Lord Azula - Creature 4 / 4
+Phase: Ai(2)-AzulaStormsample's End step
+Phase: Ai(2)-AzulaStormsample's Cleanup step
+Turn: Turn 9 (Ai(1)-AzulaMadness)
+Phase: Ai(1)-AzulaMadness' Untap step
+Phase: Ai(1)-AzulaMadness' Upkeep step
+Phase: Ai(1)-AzulaMadness' Draw step
+Phase: Ai(1)-AzulaMadness' Main phase, precombat
+Phase: Ai(1)-AzulaMadness' Beginning of Combat Step
+Phase: Ai(1)-AzulaMadness' Declare Attackers Step
+Phase: Ai(1)-AzulaMadness' Declare Blockers Step
+Phase: Ai(1)-AzulaMadness' First Strike Damage Step
+Phase: Ai(1)-AzulaMadness' Combat Damage Step
+Phase: Ai(1)-AzulaMadness' End of Combat Step
+Phase: Ai(1)-AzulaMadness' Main phase, postcombat
+Damage: Talisman of Dominance (3) deals 1 non-combat damage to Ai(1)-AzulaMadness.
+Life: Life: Ai(1)-AzulaMadness 39 > 38
+Mana: Talisman of Dominance (3) - {T}: Add {U} or {B}. Talisman of Dominance deals 1 damage to you. 
+Mana: Scorched Geyser (28) - {T}: Add {U}.
+Mana: Mountain (53) - {T}: Add {R}.
+Mana: Fire Nation Palace (77) - {T}: Add {R}.
+Add To Stack: Ai(1)-AzulaMadness cast Fire Lord Azula
+Resolve Stack: Fire Lord Azula - Creature 4 / 4
+Phase: Ai(1)-AzulaMadness' End step
+Phase: Ai(1)-AzulaMadness' Cleanup step
+Turn: Turn 10 (Ai(2)-AzulaStormsample)
+Phase: Ai(2)-AzulaStormsample's Untap step
+Phase: Ai(2)-AzulaStormsample's Upkeep step
+Phase: Ai(2)-AzulaStormsample's Draw step
+Phase: Ai(2)-AzulaStormsample's Main phase, precombat
+Phase: Ai(2)-AzulaStormsample's Beginning of Combat Step
+Phase: Ai(2)-AzulaStormsample's Declare Attackers Step
+Phase: Ai(2)-AzulaStormsample's Declare Blockers Step
+Phase: Ai(2)-AzulaStormsample's First Strike Damage Step
+Phase: Ai(2)-AzulaStormsample's Combat Damage Step
+Phase: Ai(2)-AzulaStormsample's End of Combat Step
+Phase: Ai(2)-AzulaStormsample's Main phase, postcombat
+Replacement Effect: Spirebluff Canal enters tapped unless you control two or fewer other lands.
+Land: Ai(2)-AzulaStormsample played Spirebluff Canal (153)
+Phase: Ai(2)-AzulaStormsample's End step
+Phase: Ai(2)-AzulaStormsample's Cleanup step
+Turn: Turn 11 (Ai(1)-AzulaMadness)
+Phase: Ai(1)-AzulaMadness' Untap step
+Phase: Ai(1)-AzulaMadness' Upkeep step
+Phase: Ai(1)-AzulaMadness' Draw step
+Phase: Ai(1)-AzulaMadness' Main phase, precombat
+Replacement Effect: As Mystic Peak enters, you may pay 3 life. If you don't, it enters tapped.
+Land: Ai(1)-AzulaMadness played Mystic Peak (1)
+Phase: Ai(1)-AzulaMadness' Beginning of Combat Step
+Phase: Ai(1)-AzulaMadness' Declare Attackers Step
+Phase: Ai(1)-AzulaMadness' Declare Blockers Step
+Phase: Ai(1)-AzulaMadness' First Strike Damage Step
+Phase: Ai(1)-AzulaMadness' Combat Damage Step
+Phase: Ai(1)-AzulaMadness' End of Combat Step
+Phase: Ai(1)-AzulaMadness' Main phase, postcombat
+Mana: Mountain (53) - {T}: Add {R}.
+Mana: Scorched Geyser (28) - {T}: Add {R}.
+Add To Stack: Ai(1)-AzulaMadness cast Harmonic Prodigy
+Mana: Island (155) - {T}: Add {U}.
+Mana: Island (158) - {T}: Add {U}.
+Mana: Swamp (182) - {T}: Add {B}.
+Add To Stack: Ai(2)-AzulaStormsample cast Wash Away targeting [Harmonic Prodigy - Creature 1 / 3]
+Zone Change: Send countered spell to Graveyard
+Resolve Stack: Wash Away (135) - Counter Harmonic Prodigy (46).
+Phase: Ai(1)-AzulaMadness' End step
+Phase: Ai(1)-AzulaMadness' Cleanup step
+Turn: Turn 12 (Ai(2)-AzulaStormsample)
+Phase: Ai(2)-AzulaStormsample's Untap step
+Phase: Ai(2)-AzulaStormsample's Upkeep step
+Phase: Ai(2)-AzulaStormsample's Draw step
+Phase: Ai(2)-AzulaStormsample's Main phase, precombat
+Phase: Ai(2)-AzulaStormsample's Beginning of Combat Step
+Phase: Ai(2)-AzulaStormsample's Declare Attackers Step
+Phase: Ai(2)-AzulaStormsample's Declare Blockers Step
+Phase: Ai(2)-AzulaStormsample's First Strike Damage Step
+Phase: Ai(2)-AzulaStormsample's Combat Damage Step
+Phase: Ai(2)-AzulaStormsample's End of Combat Step
+Phase: Ai(2)-AzulaStormsample's Main phase, postcombat
+Land: Ai(2)-AzulaStormsample played Mountain (149)
+Mana: Island (155) - {T}: Add {U}.
+Mana: Island (158) - {T}: Add {U}.
+Add To Stack: Ai(2)-AzulaStormsample cast Arcane Signet
+Resolve Stack: Arcane Signet
+Phase: Ai(2)-AzulaStormsample's End step
+Phase: Ai(2)-AzulaStormsample's Cleanup step
+Turn: Turn 13 (Ai(1)-AzulaMadness)
+Phase: Ai(1)-AzulaMadness' Untap step
+Phase: Ai(1)-AzulaMadness' Upkeep step
+Phase: Ai(1)-AzulaMadness' Draw step
+Mana: Scorched Geyser (28) - {T}: Add {U}.
+Mana: Mountain (53) - {T}: Add {R}.
+Add To Stack: Ai(1)-AzulaMadness cast Snap targeting [Fire Lord Azula (201)]
+Resolve Stack: Snap (60) - Return Fire Lord Azula (201) to its owner's hand. Untap up to 2 Lands.
+Phase: Ai(1)-AzulaMadness' Main phase, precombat
+Phase: Ai(1)-AzulaMadness' Beginning of Combat Step
+Phase: Ai(1)-AzulaMadness' Declare Attackers Step
+Combat: Ai(1)-AzulaMadness assigned Fire Lord Azula (100) to attack Ai(2)-AzulaStormsample.
+Add To Stack: Ai(1)-AzulaMadness triggered Fire Lord Azula
+Resolve Stack: Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.) [Attacker: Fire Lord Azula (100)]
+Phase: Ai(1)-AzulaMadness' Declare Blockers Step
+Combat: Ai(2)-AzulaStormsample didn't block Fire Lord Azula (100).
+Phase: Ai(1)-AzulaMadness' First Strike Damage Step
+Phase: Ai(1)-AzulaMadness' Combat Damage Step
+Damage: Fire Lord Azula (100) deals 4 combat damage to Ai(2)-AzulaStormsample.
+Life: Life: Ai(2)-AzulaStormsample 38 > 34
+Phase: Ai(1)-AzulaMadness' End of Combat Step
+Phase: Ai(1)-AzulaMadness' Main phase, postcombat
+Phase: Ai(1)-AzulaMadness' End step
+Phase: Ai(1)-AzulaMadness' Cleanup step
+Turn: Turn 14 (Ai(2)-AzulaStormsample)
+Phase: Ai(2)-AzulaStormsample's Untap step
+Phase: Ai(2)-AzulaStormsample's Upkeep step
+Phase: Ai(2)-AzulaStormsample's Draw step
+Phase: Ai(2)-AzulaStormsample's Main phase, precombat
+Phase: Ai(2)-AzulaStormsample's Beginning of Combat Step
+Phase: Ai(2)-AzulaStormsample's Declare Attackers Step
+Phase: Ai(2)-AzulaStormsample's Declare Blockers Step
+Phase: Ai(2)-AzulaStormsample's First Strike Damage Step
+Phase: Ai(2)-AzulaStormsample's Combat Damage Step
+Phase: Ai(2)-AzulaStormsample's End of Combat Step
+Phase: Ai(2)-AzulaStormsample's Main phase, postcombat
+Mana: Swamp (182) - {T}: Add {B}.
+Mana: Mountain (149) - {T}: Add {R}.
+Mana: Island (155) - {T}: Add {U}.
+Mana: Island (158) - {T}: Add {U}.
+Add To Stack: Ai(2)-AzulaStormsample cast Fire Lord Azula
+Resolve Stack: Fire Lord Azula - Creature 4 / 4
+Mana: Spirebluff Canal (153) - {T}: Add {U} or {R}.
+Mana: Steam Vents (170) - {T}: Add {R}.
+Add To Stack: Ai(2)-AzulaStormsample cast Talisman of Creativity
+Resolve Stack: Talisman of Creativity
+Phase: Ai(2)-AzulaStormsample's End step
+Phase: Ai(2)-AzulaStormsample's Cleanup step
+Turn: Turn 15 (Ai(1)-AzulaMadness)
+Phase: Ai(1)-AzulaMadness' Untap step
+Phase: Ai(1)-AzulaMadness' Upkeep step
+Phase: Ai(1)-AzulaMadness' Draw step
+Phase: Ai(1)-AzulaMadness' Main phase, precombat
+Land: Ai(1)-AzulaMadness played Rogue's Passage (30)
+Mana: Mountain (53) - {T}: Add {R}.
+Mana: Mystic Peak (1) - {T}: Add {R}.
+Mana: Scorched Geyser (28) - {T}: Add {R}.
+Mana: Talisman of Dominance (3) - {T}: Add {C}.
+Add To Stack: Ai(1)-AzulaMadness activated Rogue's Passage targeting [Fire Lord Azula (100)]
+Resolve Stack: Rogue's Passage (30) - Fire Lord Azula (100) can't be blocked this turn.
+Phase: Ai(1)-AzulaMadness' Beginning of Combat Step
+Phase: Ai(1)-AzulaMadness' Declare Attackers Step
+Combat: Ai(1)-AzulaMadness assigned Fire Lord Azula (100) to attack Ai(2)-AzulaStormsample.
+Add To Stack: Ai(1)-AzulaMadness triggered Fire Lord Azula
+Resolve Stack: Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.) [Attacker: Fire Lord Azula (100)]
+Phase: Ai(1)-AzulaMadness' Declare Blockers Step
+Combat: Ai(2)-AzulaStormsample didn't block Fire Lord Azula (100).
+Phase: Ai(1)-AzulaMadness' First Strike Damage Step
+Phase: Ai(1)-AzulaMadness' Combat Damage Step
+Damage: Fire Lord Azula (100) deals 4 combat damage to Ai(2)-AzulaStormsample.
+Life: Life: Ai(2)-AzulaStormsample 34 > 30
+Phase: Ai(1)-AzulaMadness' End of Combat Step
+Phase: Ai(1)-AzulaMadness' Main phase, postcombat
+Phase: Ai(1)-AzulaMadness' End step
+Phase: Ai(1)-AzulaMadness' Cleanup step
+Turn: Turn 16 (Ai(2)-AzulaStormsample)
+Phase: Ai(2)-AzulaStormsample's Untap step
+Phase: Ai(2)-AzulaStormsample's Upkeep step
+Phase: Ai(2)-AzulaStormsample's Draw step
+Phase: Ai(2)-AzulaStormsample's Main phase, precombat
+Phase: Ai(2)-AzulaStormsample's Beginning of Combat Step
+Phase: Ai(2)-AzulaStormsample's Declare Attackers Step
+Combat: Ai(2)-AzulaStormsample assigned Fire Lord Azula (201) to attack Ai(1)-AzulaMadness.
+Add To Stack: Ai(2)-AzulaStormsample triggered Fire Lord Azula
+Resolve Stack: Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.) [Attacker: Fire Lord Azula (201)]
+Phase: Ai(2)-AzulaStormsample's Declare Blockers Step
+Combat: Ai(1)-AzulaMadness didn't block Fire Lord Azula (201).
+Phase: Ai(2)-AzulaStormsample's First Strike Damage Step
+Phase: Ai(2)-AzulaStormsample's Combat Damage Step
+Damage: Fire Lord Azula (201) deals 4 combat damage to Ai(1)-AzulaMadness.
+Life: Life: Ai(1)-AzulaMadness 38 > 34
+Phase: Ai(2)-AzulaStormsample's End of Combat Step
+Phase: Ai(2)-AzulaStormsample's Main phase, postcombat
+Land: Ai(2)-AzulaStormsample played Swamp (187)
+Phase: Ai(2)-AzulaStormsample's End step
+Phase: Ai(2)-AzulaStormsample's Cleanup step
+Turn: Turn 17 (Ai(1)-AzulaMadness)
+Phase: Ai(1)-AzulaMadness' Untap step
+Phase: Ai(1)-AzulaMadness' Upkeep step
+Phase: Ai(1)-AzulaMadness' Draw step
+Phase: Ai(1)-AzulaMadness' Main phase, precombat
+Phase: Ai(1)-AzulaMadness' Beginning of Combat Step
+Phase: Ai(1)-AzulaMadness' Declare Attackers Step
+Combat: Ai(1)-AzulaMadness assigned Fire Lord Azula (100) to attack Ai(2)-AzulaStormsample.
+Add To Stack: Ai(1)-AzulaMadness triggered Fire Lord Azula
+Resolve Stack: Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.) [Attacker: Fire Lord Azula (100)]
+Phase: Ai(1)-AzulaMadness' Declare Blockers Step
+Combat: Ai(2)-AzulaStormsample didn't block Fire Lord Azula (100).
+Phase: Ai(1)-AzulaMadness' First Strike Damage Step
+Phase: Ai(1)-AzulaMadness' Combat Damage Step
+Damage: Fire Lord Azula (100) deals 4 combat damage to Ai(2)-AzulaStormsample.
+Life: Life: Ai(2)-AzulaStormsample 30 > 26
+Phase: Ai(1)-AzulaMadness' End of Combat Step
+Phase: Ai(1)-AzulaMadness' Main phase, postcombat
+Mana: Scorched Geyser (28) - {T}: Add {U}.
+Damage: Talisman of Dominance (3) deals 1 non-combat damage to Ai(1)-AzulaMadness.
+Life: Life: Ai(1)-AzulaMadness 34 > 33
+Mana: Talisman of Dominance (3) - {T}: Add {U} or {B}. Talisman of Dominance deals 1 damage to you. 
+Mana: Mountain (53) - {T}: Add {R}.
+Mana: Mystic Peak (1) - {T}: Add {R}.
+Add To Stack: Ai(1)-AzulaMadness cast Archmage Emeritus
+Resolve Stack: Archmage Emeritus - Creature 2 / 2
+Phase: Ai(1)-AzulaMadness' End step
+Phase: Ai(1)-AzulaMadness' Cleanup step
+Turn: Turn 18 (Ai(2)-AzulaStormsample)
+Phase: Ai(2)-AzulaStormsample's Untap step
+Phase: Ai(2)-AzulaStormsample's Upkeep step
+Phase: Ai(2)-AzulaStormsample's Draw step
+Phase: Ai(2)-AzulaStormsample's Main phase, precombat
+Phase: Ai(2)-AzulaStormsample's Beginning of Combat Step
+Phase: Ai(2)-AzulaStormsample's Declare Attackers Step
+Combat: Ai(2)-AzulaStormsample assigned Fire Lord Azula (201) to attack Ai(1)-AzulaMadness.
+Add To Stack: Ai(2)-AzulaStormsample triggered Fire Lord Azula
+Resolve Stack: Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.) [Attacker: Fire Lord Azula (201)]
+Phase: Ai(2)-AzulaStormsample's Declare Blockers Step
+Combat: Ai(1)-AzulaMadness didn't block Fire Lord Azula (201).
+Phase: Ai(2)-AzulaStormsample's First Strike Damage Step
+Phase: Ai(2)-AzulaStormsample's Combat Damage Step
+Damage: Fire Lord Azula (201) deals 4 combat damage to Ai(1)-AzulaMadness.
+Life: Life: Ai(1)-AzulaMadness 33 > 29
+Phase: Ai(2)-AzulaStormsample's End of Combat Step
+Phase: Ai(2)-AzulaStormsample's Main phase, postcombat
+Phase: Ai(2)-AzulaStormsample's End step
+Phase: Ai(2)-AzulaStormsample's Cleanup step
+Turn: Turn 19 (Ai(1)-AzulaMadness)
+Phase: Ai(1)-AzulaMadness' Untap step
+Phase: Ai(1)-AzulaMadness' Upkeep step
+Phase: Ai(1)-AzulaMadness' Draw step
+Phase: Ai(1)-AzulaMadness' Main phase, precombat
+Phase: Ai(1)-AzulaMadness' Beginning of Combat Step
+Phase: Ai(1)-AzulaMadness' Declare Attackers Step
+Combat: Ai(1)-AzulaMadness assigned Fire Lord Azula (100) and Archmage Emeritus (81) to attack Ai(2)-AzulaStormsample.
+Add To Stack: Ai(1)-AzulaMadness triggered Fire Lord Azula
+Resolve Stack: Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.) [Attacker: Fire Lord Azula (100)]
+Phase: Ai(1)-AzulaMadness' Declare Blockers Step
+Combat: Ai(2)-AzulaStormsample didn't block Fire Lord Azula (100).
+Ai(2)-AzulaStormsample didn't block Archmage Emeritus (81).
+Phase: Ai(1)-AzulaMadness' First Strike Damage Step
+Phase: Ai(1)-AzulaMadness' Combat Damage Step
+Damage: Fire Lord Azula (100) deals 4 combat damage to Ai(2)-AzulaStormsample.
+Damage: Archmage Emeritus (81) deals 2 combat damage to Ai(2)-AzulaStormsample.
+Life: Life: Ai(2)-AzulaStormsample 26 > 20
+Phase: Ai(1)-AzulaMadness' End of Combat Step
+Phase: Ai(1)-AzulaMadness' Main phase, postcombat
+Mana: Scorched Geyser (28) - {T}: Add {U}.
+Mana: Mountain (53) - {T}: Add {R}.
+Mana: Mystic Peak (1) - {T}: Add {R}.
+Add To Stack: Ai(1)-AzulaMadness cast Propaganda
+Resolve Stack: Propaganda
+Phase: Ai(1)-AzulaMadness' End step
+Phase: Ai(1)-AzulaMadness' Cleanup step
+Turn: Turn 20 (Ai(2)-AzulaStormsample)
+Phase: Ai(2)-AzulaStormsample's Untap step
+Phase: Ai(2)-AzulaStormsample's Upkeep step
+Phase: Ai(2)-AzulaStormsample's Draw step
+Phase: Ai(2)-AzulaStormsample's Main phase, precombat
+Phase: Ai(2)-AzulaStormsample's Beginning of Combat Step
+Phase: Ai(2)-AzulaStormsample's Declare Attackers Step
+Mana: Swamp (182) - {T}: Add {B}.
+Mana: Swamp (187) - {T}: Add {B}.
+Combat: Ai(2)-AzulaStormsample assigned Fire Lord Azula (201) to attack Ai(1)-AzulaMadness.
+Add To Stack: Ai(2)-AzulaStormsample triggered Fire Lord Azula
+Resolve Stack: Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.) [Attacker: Fire Lord Azula (201)]
+Phase: Ai(2)-AzulaStormsample's Declare Blockers Step
+Combat: Ai(1)-AzulaMadness didn't block Fire Lord Azula (201).
+Phase: Ai(2)-AzulaStormsample's First Strike Damage Step
+Phase: Ai(2)-AzulaStormsample's Combat Damage Step
+Damage: Fire Lord Azula (201) deals 4 combat damage to Ai(1)-AzulaMadness.
+Life: Life: Ai(1)-AzulaMadness 29 > 25
+Phase: Ai(2)-AzulaStormsample's End of Combat Step
+Phase: Ai(2)-AzulaStormsample's Main phase, postcombat
+Replacement Effect: Sulfur Falls enters tapped unless you control an Island or a Mountain.
+Land: Ai(2)-AzulaStormsample played Sulfur Falls (127)
+Phase: Ai(2)-AzulaStormsample's End step
+Phase: Ai(2)-AzulaStormsample's Cleanup step
+Turn: Turn 21 (Ai(1)-AzulaMadness)
+Phase: Ai(1)-AzulaMadness' Untap step
+Phase: Ai(1)-AzulaMadness' Upkeep step
+Phase: Ai(1)-AzulaMadness' Draw step
+Phase: Ai(1)-AzulaMadness' Main phase, precombat
+Phase: Ai(1)-AzulaMadness' Beginning of Combat Step
+Phase: Ai(1)-AzulaMadness' Declare Attackers Step
+Combat: Ai(1)-AzulaMadness assigned Fire Lord Azula (100) and Archmage Emeritus (81) to attack Ai(2)-AzulaStormsample.
+Add To Stack: Ai(1)-AzulaMadness triggered Fire Lord Azula
+Resolve Stack: Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.) [Attacker: Fire Lord Azula (100)]
+Phase: Ai(1)-AzulaMadness' Declare Blockers Step
+Combat: Ai(2)-AzulaStormsample didn't block Fire Lord Azula (100).
+Ai(2)-AzulaStormsample didn't block Archmage Emeritus (81).
+Phase: Ai(1)-AzulaMadness' First Strike Damage Step
+Phase: Ai(1)-AzulaMadness' Combat Damage Step
+Damage: Fire Lord Azula (100) deals 4 combat damage to Ai(2)-AzulaStormsample.
+Damage: Archmage Emeritus (81) deals 2 combat damage to Ai(2)-AzulaStormsample.
+Life: Life: Ai(2)-AzulaStormsample 20 > 14
+Phase: Ai(1)-AzulaMadness' End of Combat Step
+Phase: Ai(1)-AzulaMadness' Main phase, postcombat
+Phase: Ai(1)-AzulaMadness' End step
+Phase: Ai(1)-AzulaMadness' Cleanup step
+Turn: Turn 22 (Ai(2)-AzulaStormsample)
+Phase: Ai(2)-AzulaStormsample's Untap step
+Phase: Ai(2)-AzulaStormsample's Upkeep step
+Phase: Ai(2)-AzulaStormsample's Draw step
+Phase: Ai(2)-AzulaStormsample's Main phase, precombat
+Phase: Ai(2)-AzulaStormsample's Beginning of Combat Step
+Phase: Ai(2)-AzulaStormsample's Declare Attackers Step
+Phase: Ai(2)-AzulaStormsample's Declare Blockers Step
+Phase: Ai(2)-AzulaStormsample's First Strike Damage Step
+Phase: Ai(2)-AzulaStormsample's Combat Damage Step
+Phase: Ai(2)-AzulaStormsample's End of Combat Step
+Phase: Ai(2)-AzulaStormsample's Main phase, postcombat
+Mana: Mountain (149) - {T}: Add {R}.
+Mana: Spirebluff Canal (153) - {T}: Add {U} or {R}.
+Mana: Swamp (182) - {T}: Add {B}.
+Mana: Swamp (187) - {T}: Add {B}.
+Mana: Island (155) - {T}: Add {U}.
+Add To Stack: Ai(2)-AzulaStormsample cast Pinnacle Monk
+Resolve Stack: Pinnacle Monk - Creature 2 / 2
+Add To Stack: Ai(2)-AzulaStormsample triggered Pinnacle Monk targeting [Desperate Ritual (137)]
+Resolve Stack: When Pinnacle Monk enters, return target instant or sorcery card from your graveyard to your hand. (Targeting: [[Desperate Ritual (137)]]) [Zone Changer: Pinnacle Monk (102)]
+Phase: Ai(2)-AzulaStormsample's End step
+Mana: Scorched Geyser (28) - {T}: Add {U}.
+Damage: Talisman of Dominance (3) deals 1 non-combat damage to Ai(1)-AzulaMadness.
+Life: Life: Ai(1)-AzulaMadness 25 > 24
+Mana: Talisman of Dominance (3) - {T}: Add {U} or {B}. Talisman of Dominance deals 1 damage to you. 
+Mana: Mountain (53) - {T}: Add {R}.
+Add To Stack: Ai(1)-AzulaMadness cast Dig Through Time
+Add To Stack: Ai(1)-AzulaMadness triggered Archmage Emeritus
+Resolve Stack: Magecraft — Whenever you cast or copy an instant or sorcery spell, draw a card. [Card: Dig Through Time (86), Activator: Ai(1)-AzulaMadness, SpellAbility: Look at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.]
+Resolve Stack: Dig Through Time (86) - Ai(1)-AzulaMadness looks at the top seven cards of their library. They put two of them into their hand and put the rest on the bottom of their library in any order.
+Mana: Mystic Peak (1) - {T}: Add {R}.
+Mana: Rogue's Passage (30) - {T}: Add {C}.
+Mana: Darkwater Catacombs (97) - {1}, {T}: Add {U}{B}.
+Mana: Fire Nation Palace (77) - {T}: Add {R}.
+Discard: Ai(1)-AzulaMadness discards Blasphemous Act (35).
+Add To Stack: Ai(1)-AzulaMadness cast Big Score
+Add To Stack: Ai(1)-AzulaMadness triggered Archmage Emeritus
+Resolve Stack: Magecraft — Whenever you cast or copy an instant or sorcery spell, draw a card. [Card: Big Score (14), Activator: Ai(1)-AzulaMadness, SpellAbility: As an additional cost to cast this spell, discard a card. Draw two cards and create two Treasure tokens. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.") ]
+Resolve Stack: Big Score (14) - Draw two cards and create two Treasure tokens. 
+Phase: Ai(2)-AzulaStormsample's Cleanup step
+Turn: Turn 23 (Ai(1)-AzulaMadness)
+Phase: Ai(1)-AzulaMadness' Untap step
+Phase: Ai(1)-AzulaMadness' Upkeep step
+Phase: Ai(1)-AzulaMadness' Draw step
+Phase: Ai(1)-AzulaMadness' Main phase, precombat
+Mana: Mountain (53) - {T}: Add {R}.
+Mana: Mystic Peak (1) - {T}: Add {R}.
+Mana: Scorched Geyser (28) - {T}: Add {R}.
+Mana: Fire Nation Palace (77) - {T}: Add {R}.
+Add To Stack: Ai(1)-AzulaMadness activated Rogue's Passage targeting [Fire Lord Azula (100)]
+Resolve Stack: Rogue's Passage (30) - Fire Lord Azula (100) can't be blocked this turn.
+Mana: Talisman of Dominance (3) - {T}: Add {C}.
+Zone Change: Treasure Token (206) was put into Graveyard from Battlefield.
+Mana: Treasure Token (206) - {T}, Sacrifice this token: Add one mana of any color.
+Add To Stack: Ai(1)-AzulaMadness cast Swiftfoot Boots
+Resolve Stack: Swiftfoot Boots
+Zone Change: Treasure Token (205) was put into Graveyard from Battlefield.
+Mana: Treasure Token (205) - {T}, Sacrifice this token: Add one mana of any color.
+Mana: Darkwater Catacombs (97) - {1}, {T}: Add {U}{B}.
+Add To Stack: Ai(1)-AzulaMadness activated Swiftfoot Boots targeting [Fire Lord Azula (100)]
+Resolve Stack: Swiftfoot Boots (19) -  Attach to Fire Lord Azula (100)
+Add To Stack: Ai(1)-AzulaMadness cast Sol Ring
+Resolve Stack: Sol Ring
+Phase: Ai(1)-AzulaMadness' Beginning of Combat Step
+Phase: Ai(1)-AzulaMadness' Declare Attackers Step
+Combat: Ai(1)-AzulaMadness assigned Fire Lord Azula (100) to attack Ai(2)-AzulaStormsample.
+Add To Stack: Ai(1)-AzulaMadness triggered Fire Lord Azula
+Resolve Stack: Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.) [Attacker: Fire Lord Azula (100)]
+Phase: Ai(1)-AzulaMadness' Declare Blockers Step
+Combat: Ai(2)-AzulaStormsample didn't block Fire Lord Azula (100).
+Phase: Ai(1)-AzulaMadness' First Strike Damage Step
+Phase: Ai(1)-AzulaMadness' Combat Damage Step
+Damage: Fire Lord Azula (100) deals 4 combat damage to Ai(2)-AzulaStormsample.
+Life: Life: Ai(2)-AzulaStormsample 14 > 10
+Player Control: Ai(1)-AzulaMadness has restored control over themself
+Player Control: Ai(2)-AzulaStormsample has restored control over themself
+Game Outcome: Match Duration 0m : 01s
+Game Outcome: Turn 12
+Game Outcome: Ai(1)-AzulaMadness has won because all opponents have lost
+Game Outcome: Ai(2)-AzulaStormsample has lost due to accumulation of 21 damage from generals
+Match Result: Ai(1)-AzulaMadness: 1 Ai(2)-AzulaStormsample: 0 
+
+Game Result: Game 1 ended in 1545 ms. Ai(1)-AzulaMadness has won!
+
