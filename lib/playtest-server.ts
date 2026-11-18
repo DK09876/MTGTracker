@@ -9,7 +9,7 @@
 import { categories } from './categories';
 import { cardsInList, database, deckTags, getList, listLists, type List, type ListedCard } from './db';
 import { snapshotState, snapshots } from './deck-history';
-import { planFor, playtestFor } from './deck-plan';
+import { lastRun, planFor, playtestFor } from './deck-plan';
 import { deckRoles, jobCards } from './deck-roles';
 import { startingGoals, type PlanFacts } from './playtest-goals';
 import type { ScryfallCard } from './scryfall';
@@ -57,7 +57,7 @@ export async function playtestPage(list: List, profile: string) {
     art: l.commander?.image_uris?.art_crop ?? l.commander?.card_faces?.[0]?.image_uris?.art_crop ?? null,
   }));
   const snaps: SnapshotRef[] = snapshots(list.id).slice(0, 30).map((s) => ({ id: s.id, name: s.name, at: s.at, auto: s.auto, size: s.size }));
-  return { ...play, cardTags: tags.of, tagNames: tags.tagNames, plan: facts, planGoals: startingGoals(facts), decks, snapshots: snaps };
+  return { ...play, cardTags: tags.of, tagNames: tags.tagNames, plan: facts, planGoals: startingGoals(facts), decks, snapshots: snaps, lastRun: lastRun(list.id) };
 }
 
 /** Another of the owner's decks, to play against this one's goals. Null when it isn't theirs. */

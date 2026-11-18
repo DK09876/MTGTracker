@@ -8,7 +8,7 @@
  */
 
 import Image from 'next/image';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import CardName from './CardName';
 import { C } from './PlanTab';
@@ -20,6 +20,7 @@ import type { ListedCard } from '@/lib/db';
 import { modelled, simCard, simDeck, type BestHand, type GameLog, type GoldfishReport, type GoldfishSettings, type SimCard } from '@/lib/goldfish';
 import type { WatchFilter } from '@/lib/goldfish.worker';
 import { describeGoal, type Goal } from '@/lib/playtest-goals';
+import { cleanTrack, describeTrack, TRACKS, trackKey, trackValue, type Track } from '@/lib/playtest-track';
 import type { CardImpact, Compared } from '@/lib/playtest-stats';
 import { imageOf, type ScryfallCard } from '@/lib/scryfall';
 import type { CardRef } from '@/lib/tune-shared';
@@ -91,54 +92,71 @@ export function CompareTable({ rows, a, b }: { rows: Compared[]; a: string; b: s
 
 // --- is it consistent? ---------------------------------------------------------------------
 
-export function Consistency({ ctx, report }: { ctx: Ctx; report: GoldfishReport }) {
+export function Consistency({ ctx, report, stale, before = {}, onTrack, onWatch }: { ctx: Ctx; report: GoldfishReport; stale: boolean; before?: Record<string, number>; onTrack: (t: Track[]) => void; onWatch: (goalId: string | null) => void }) {
   const commanderName = ctx.commanderCard?.name ?? null;
-  const shown = report.goals.filter((g) => g.goal.weight !== 'fail').slice(0, 6);
-  const fails = report.goals.filter((g) => g.goal.weight === 'fail');
   const unmodelled = useMemo(() => [...new Set(ctx.deck.filter((c) => c.kind === 'spell' && !modelled(c)).map((c) => c.name))].sort(), [ctx.deck]);
-  const curve = ctx.commander ? Math.min(ctx.settings.turns, Math.max(1, Math.round(ctx.commander.mv))) : null;
   const tableOn = ctx.settings.table.removal > 0 || ctx.settings.table.counter > 0 || ctx.settings.table.wipe !== null;
+  const tracks = ctx.settings.track.filter((t) => t.kind !== 'commander' || !!ctx.commander);
   return (
-    <div className="flex flex-col gap-4">
-      {shown.length > 0 && (
-        <section className={box}>
-          <h3 data-section="By when" className="font-semibold">By when, how often</h3>
-          <p className="text-[13px] text-[var(--muted)]">Each line is a goal, met by each turn: read across for by when, up for how often. The dashed lines are the turns your goals ask for; a goal met later still shows, but doesn&apos;t count.</p>
-          <LineChart title="Goals met by each turn" series={shown.map((g, i) => ({ name: describeGoal(g.goal, commanderName), color: SERIES_COLORS[i % SERIES_COLORS.length], values: g.byTurn }))}
-            marks={shown.map((g, i) => ({ i: g.goal.by - 1, color: SERIES_COLORS[i % SERIES_COLORS.length] }))} />
-          {fails.map((g) => <p key={g.goal.id} className="text-sm"><span className="font-semibold tabular-nums">{pct(g.share)}</span> of games had {describeGoal(g.goal, commanderName).replace(/^casting nothing on a turn/, 'a turn with nothing cast')}.</p>)}
-        </section>
-      )}
+    <div className={`flex flex-col gap-4 ${stale ? 'opacity-75' : ''}`}>
+      {report.goals.length > 0 ? (
+        <div data-section="Your goals" className="grid gap-3 md:grid-cols-2">
+          {report.goals.map(({ goal, share, byTurn }, i) => {
+            const fail = goal.weight === 'fail';
+            const tone = fail ? (share > 0.2 ? '#fab219' : '#7fd1a8') : share >= 0.6 ? '#7fd1a8' : share < 0.35 ? '#fab219' : 'var(--foreground)';
+            return (
+              <section key={goal.id} className={box}>
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="min-w-0 font-semibold leading-snug">{goal.source === 'ai' && <span className="mr-1 text-[#c3a6e6]">✦</span>}{describeGoal(goal, commanderName)}</h3>
+                  <span className="shrink-0 text-xs text-[var(--muted)]">{goal.weight === 'must' ? 'must' : goal.weight === 'nice' ? 'nice to have' : 'avoid'}</span>
+                </div>
+                <p className="text-sm"><span className="font-display text-[28px] font-bold tabular-nums" style={{ color: tone }}>{pct(share)}</span> <span className="text-[var(--muted)]">{fail ? 'of games had it' : `of games, by turn ${goal.by}`}</span>
+                  {before[goal.id] !== undefined && Math.abs(share - before[goal.id]) >= 0.02 && (() => {
+                    const better = fail ? share < before[goal.id] : share > before[goal.id];
+                    return <span className={`ml-2 text-xs font-semibold ${better ? 'text-[#7fd1a8]' : 'text-[#fab219]'}`}>{share > before[goal.id] ? '▲' : '▼'} from {pct(before[goal.id])}</span>;
+                  })()}</p>
+                {!fail && <LineChart table={false} title={`${describeGoal(goal, commanderName)}, met by each turn`} height={130} series={[{ name: 'Met by this turn', color: SERIES_COLORS[i % SERIES_COLORS.length], values: byTurn }]} marks={[{ i: goal.by - 1, color: 'var(--muted)' }]} />}
+                {goal.why && <p className="text-xs text-[#c3a6e6]">✦ {goal.why}</p>}
+                {!fail && share < 0.95 && <button type="button" className="self-start text-[13px] text-[var(--muted)] underline underline-offset-4 hover:text-[var(--foreground)]" onClick={() => onWatch(goal.id)}>Watch a game that missed it</button>}
+              </section>
+            );
+          })}
+        </div>
+      ) : <p className={`${box} text-sm text-[var(--muted)]`}>No goals yet. Add one above, or take the Plan&apos;s.</p>}
 
-      <div data-section="Numbers" className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] sm:gap-3">
-        {ctx.commander && <Stat label="Commander out" value={report.commanderAverage === null ? 'never' : `turn ${one(report.commanderAverage)}`} note={curve ? `on curve (turn ${curve}) in ${pct(report.commanderBy[curve - 1] ?? 0)} of games` : undefined} />}
-        <Stat label="Missed a land drop" value={pct(report.missedLandBy[4])} note={`by turn 4 · ${pct(report.missedLandBy[3])} by turn 3`} tone={report.missedLandBy[4] >= 0.3 ? 'warn' : null} />
-        <Stat label="Mana screw" value={pct(report.screw)} note="2 lands or fewer on turn 4" tone={report.screw >= 0.1 ? 'warn' : null} />
-        <Stat label="Flood" value={pct(report.flood)} note="3+ lands stuck in hand on turn 6" tone={report.flood >= 0.15 ? 'warn' : null} />
-        <Stat label="Mana on turn 4" value={one(report.manaByTurn[3] ?? 0)} note={`${one(report.manaByTurn[2] ?? 0)} on turn 3 · ${one(report.manaByTurn[4] ?? 0)} on turn 5`} />
-        <Stat label="Mana spent by turn 6" value={one(report.spentBy[6])} note={`${one(report.spentBy[4])} by turn 4`} />
-        <Stat label="Mulligans" value={pct(report.mulliganRate)} note="sevens your keep rule threw back" tone={report.mulliganRate >= 0.35 ? 'warn' : null} />
-        <Stat label="A blank turn 2" value={pct(report.nothingByTurn[1] ?? 0)} note="nothing cast on turn 2" tone={(report.nothingByTurn[1] ?? 0) >= 0.3 ? 'warn' : null} />
-      </div>
-
-      {tableOn && (
-        <section className={box}>
-          <h3 className="font-semibold">Against the table</h3>
-          <p className="text-sm">{ctx.commander ? <>Your commander was removed or countered <b className="tabular-nums">{one(report.commanderLost)}</b> times a game on average, and came back with its tax. </> : null}<b className="tabular-nums">{one(report.countered)}</b> spells a game were countered.</p>
-        </section>
-      )}
-
-      <div className="flex flex-wrap gap-4">
-        <section className={`${box} min-w-0 flex-[1_1_20rem]`}>
-          <h3 data-section="Blank turns" className="font-semibold">Turns where nothing was cast</h3>
-          <Columns title="Share of games that cast nothing, by turn" values={report.nothingByTurn.slice(0, Math.min(8, ctx.settings.turns))} label={(i) => `T${i + 1}`} highlight={(i) => i > 0 && (report.nothingByTurn[i] ?? 0) >= 0.25} />
-          <p className="text-xs text-[var(--muted)]">Turn 1 is usually blank. A high column on turns 2 to 4 usually means a gap in the curve at that cost.</p>
-        </section>
-        <section className={`${box} min-w-0 flex-[1_1_20rem]`}>
-          <h3 data-section="Stuck in hand" className="font-semibold">Stuck in hand</h3>
-          {report.stuck.length ? (
-            <>
-              <p className="text-xs text-[var(--muted)]">Still in hand after turn {ctx.settings.turns}, in this share of the games it was drawn. Usually too expensive, or a colour the lands don&apos;t make enough of.</p>
+      <section data-section="Numbers you watch" className={box}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold">Numbers you watch</h3>
+          <Tip label="About these numbers">Only the numbers you pin show here, so each deck watches what matters to it. The Plan picked the first ones; ✦ can suggest more. They don&apos;t change the run, only what it shows.</Tip>
+        </div>
+        {tracks.length === 0 && <p className="text-sm text-[var(--muted)]">None pinned.</p>}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:gap-3">
+          {tracks.filter((t) => t.kind !== 'stuck' && t.kind !== 'blank').map((t) => {
+            const v = trackValue(t, report);
+            if (!v) return null;
+            return (
+              <div key={trackKey(t)} className="relative flex flex-col gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--background)]/40 px-4 py-3">
+                <span className="pr-6 text-xs text-[var(--muted)]">{describeTrack(t)}</span>
+                <span className="text-xl font-semibold tabular-nums">{v.value}{v.high && <span className="ml-1.5 align-middle text-xs font-semibold text-[#fab219]">▲ high</span>}</span>
+                <span className="text-xs text-[var(--muted)]">{v.note}{t.kind === 'commander' && ctx.commander ? ` · on curve (turn ${Math.max(1, Math.round(ctx.commander.mv))}) in ${pct(report.commanderBy[Math.max(1, Math.round(ctx.commander.mv)) - 1] ?? 0)}` : ''}</span>
+                <button type="button" aria-label={`Stop watching ${describeTrack(t)}`} className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center text-[var(--muted)] hover:text-red-400" onClick={() => onTrack(ctx.settings.track.filter((x) => trackKey(x) !== trackKey(t)))}>×</button>
+              </div>
+            );
+          })}
+        </div>
+        {tracks.some((t) => t.kind === 'blank') && (
+          <div className="relative flex flex-col gap-2 rounded-xl border border-[var(--border)] px-4 py-3">
+            <span className="text-xs text-[var(--muted)]">Turns where nothing was cast</span>
+            <button type="button" aria-label="Stop watching blank turns" className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center text-[var(--muted)] hover:text-red-400" onClick={() => onTrack(ctx.settings.track.filter((x) => x.kind !== 'blank'))}>×</button>
+            <Columns title="Share of games that cast nothing, by turn" values={report.nothingByTurn.slice(0, Math.min(8, ctx.settings.turns))} label={(i) => `T${i + 1}`} highlight={(i) => i > 0 && (report.nothingByTurn[i] ?? 0) >= 0.25} />
+            <p className="text-xs text-[var(--muted)]">Turn 1 is usually blank. A high column on turns 2 to 4 usually means a gap in the curve at that cost.</p>
+          </div>
+        )}
+        {tracks.some((t) => t.kind === 'stuck') && (
+          <div className="relative flex flex-col gap-2 rounded-xl border border-[var(--border)] px-4 py-3">
+            <span className="text-xs text-[var(--muted)]">Cards stuck in hand after turn {ctx.settings.turns}</span>
+            <button type="button" aria-label="Stop watching stuck cards" className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center text-[var(--muted)] hover:text-red-400" onClick={() => onTrack(ctx.settings.track.filter((x) => x.kind !== 'stuck'))}>×</button>
+            {report.stuck.length ? (
               <ul className="flex flex-col gap-1.5">
                 {report.stuck.map((s) => {
                   const card = ctx.byName.get(s.name);
@@ -147,15 +165,23 @@ export function Consistency({ ctx, report }: { ctx: Ctx; report: GoldfishReport 
                     <li key={s.name} className="flex items-center gap-3 text-sm">
                       {img ? <Image src={img} alt="" width={32} height={45} className="rounded" unoptimized /> : <span className="h-[45px] w-8 rounded bg-[var(--surface-hover)]" />}
                       <CardName name={s.name} card={card} onOpen={ctx.onOpen} className="min-w-0 flex-1 truncate" />
-                      <span className="tabular-nums text-[var(--muted)]">{pct(s.share)}</span>
+                      <span className="tabular-nums text-[var(--muted)]">{pct(s.share)} of games drawn</span>
                     </li>
                   );
                 })}
               </ul>
-            </>
-          ) : <p className="text-sm text-[var(--muted)]">Nothing is regularly stuck in hand: the curve and colours keep up.</p>}
+            ) : <p className="text-sm text-[var(--muted)]">Nothing is regularly stuck in hand: the curve and colours keep up.</p>}
+          </div>
+        )}
+        <TrackPicker have={ctx.settings.track} hasCommander={!!ctx.commander} onAdd={(t) => onTrack([...ctx.settings.track, t])} />
+      </section>
+
+      {tableOn && (
+        <section className={box}>
+          <h3 className="font-semibold">Against the table</h3>
+          <p className="text-sm">{ctx.commander ? <>Your commander was removed or countered <b className="tabular-nums">{one(report.commanderLost)}</b> times a game on average, and came back with its tax. </> : null}<b className="tabular-nums">{one(report.countered)}</b> spells a game were countered.</p>
         </section>
-      </div>
+      )}
 
       <BestSeven ctx={ctx} />
 
@@ -164,6 +190,39 @@ export function Consistency({ ctx, report }: { ctx: Ctx; report: GoldfishReport 
         <p className="mt-2 text-[var(--muted)]">Draw spells draw, engines draw each turn, tutors fetch, rituals and Treasures make mana. These cards do nothing more than cost their mana here: no combat, no triggers, no copies. Real games in Forge play them for real.</p>
         <p className="mt-2 leading-relaxed">{unmodelled.map((n, i) => <span key={n}>{i ? ' · ' : ''}<CardName name={n} card={ctx.byName.get(n)} onOpen={ctx.onOpen} /></span>)}</p>
       </details>
+    </div>
+  );
+}
+
+function TrackPicker({ have, hasCommander, onAdd }: { have: Track[]; hasCommander: boolean; onAdd: (t: Track) => void }) {
+  const [open, setOpen] = useState(false);
+  const [turns, setTurns] = useState<Record<string, number>>({});
+  const free = TRACKS.filter((t) => (t.kind !== 'commander' || hasCommander) && (t.turn !== undefined || !have.some((h) => h.kind === t.kind)));
+  if (have.length >= 8) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <button type="button" className={`${C.btn} self-start`} aria-expanded={open} onClick={() => setOpen((x) => !x)}>＋ Watch another number</button>
+      {open && (
+        <ul className="flex flex-col">
+          {free.map((t) => {
+            const turn = turns[t.kind] ?? t.turn;
+            const track = cleanTrack({ kind: t.kind, turn })!;
+            const already = have.some((h) => trackKey(h) === trackKey(track));
+            return (
+              <li key={t.kind} className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] py-2 text-sm">
+                <span className="min-w-0 flex-[1_1_14rem]"><b className="font-semibold">{t.label}</b> <span className="text-[var(--muted)]">· {t.what}</span></span>
+                {t.turn !== undefined && (
+                  <label className="flex items-center gap-1.5">turn
+                    <select className="min-h-11 rounded-xl border border-[#4a443b] bg-[var(--background)] px-2" value={turn} onChange={(e) => setTurns((x) => ({ ...x, [t.kind]: Number(e.target.value) }))}>
+                      {Array.from({ length: 10 }, (_, k) => k + 1).map((n) => <option key={n}>{n}</option>)}
+                    </select></label>
+                )}
+                <button type="button" className={C.btn} disabled={already} onClick={() => { onAdd(track); setOpen(false); }}>{already ? 'Watching' : 'Watch'}</button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
@@ -442,7 +501,7 @@ export function Cards({ ctx, impact, games }: { ctx: Ctx; impact: CardImpact[]; 
 
 // --- one game, turn by turn -------------------------------------------------------------------------
 
-export function Watch({ ctx, initial = 'any' }: { ctx: Ctx; initial?: WatchFilter }) {
+export function Watch({ ctx, initial = 'any', autoplay = false }: { ctx: Ctx; initial?: WatchFilter; autoplay?: boolean }) {
   const [filter, setFilter] = useState<WatchFilter>(initial);
   const [start, setStart] = useState(0);
   const [state, setState] = useState<'idle' | 'running' | { index: number | null; log: GameLog | null } | Error>('idle');
@@ -452,6 +511,9 @@ export function Watch({ ctx, initial = 'any' }: { ctx: Ctx; initial?: WatchFilte
     runJob<{ index: number | null; log: GameLog | null }>('watch', { kind: 'game', deck: ctx.deck, commander: ctx.commander, seed: 1, settings: ctx.settings, start: from, filter: f })
       .then((r) => { setState(r); if (r.index !== null) setStart(r.index); }).catch((e) => { if (!replaced(e)) setState(e instanceof Error ? e : new Error('That didn’t work')); });
   };
+  // Opened from a goal's "watch a game that missed it": show one at once.
+  const first = useRef(autoplay);
+  useEffect(() => { if (first.current) { first.current = false; go(0); } });
   const r = typeof state === 'object' && !(state instanceof Error) ? state : null;
   const name = (n: string) => <CardName key={n} name={n} card={ctx.byName.get(n) ?? (ctx.commanderCard?.name === n ? ctx.commanderCard : undefined)} onOpen={ctx.onOpen} />;
   const list = (ns: string[]) => (ns.length ? ns.map((n, i) => <span key={`${n}-${i}`}>{i ? ', ' : ''}{name(n)}</span>) : <span className="text-[var(--faint)]">nothing</span>);

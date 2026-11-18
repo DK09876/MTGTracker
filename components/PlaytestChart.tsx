@@ -28,7 +28,7 @@ function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
   return [ref, w];
 }
 
-export function LineChart({ series, max = 1, format = pct, label = (i) => `Turn ${i + 1}`, marks = [], height = 190, title }: {
+export function LineChart({ series, max = 1, format = pct, label = (i) => `Turn ${i + 1}`, marks = [], height = 190, title, table = true }: {
   series: Array<{ name: string; color: string; values: number[]; dashed?: boolean }>;
   max?: number;
   format?: (v: number) => string;
@@ -37,6 +37,8 @@ export function LineChart({ series, max = 1, format = pct, label = (i) => `Turn 
   marks?: Array<{ i: number; color: string }>;
   height?: number;
   title: string;
+  /** The "Show as table" fold under it; small charts leave it out. */
+  table?: boolean;
 }) {
   const [box, W] = useWidth();
   const n = Math.max(0, ...series.map((s) => s.values.length));
@@ -74,7 +76,7 @@ export function LineChart({ series, max = 1, format = pct, label = (i) => `Turn 
           </g>
         ))}
       </svg>
-      <details className="text-xs">
+      {table && <details className="text-xs">
         <summary className="cursor-pointer text-[var(--muted)] hover:text-[var(--foreground)]">Show as table</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-left tabular-nums">
@@ -82,7 +84,7 @@ export function LineChart({ series, max = 1, format = pct, label = (i) => `Turn 
             <tbody>{series.map((s) => <tr key={s.name} className="border-t border-[var(--border)]"><td className="py-1 pr-3">{s.name}</td>{s.values.map((v, i) => <td key={i} className="px-2 py-1 text-right">{format(v)}</td>)}</tr>)}</tbody>
           </table>
         </div>
-      </details>
+      </details>}
     </figure>
   );
 }

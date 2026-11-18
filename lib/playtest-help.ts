@@ -26,6 +26,7 @@ import { planFacts } from './plan-facts';
 import { cleanKeep } from './keep';
 import { cleanGoal, describeGoal, MAX_GOALS, startingGoals, type Cond, type Goal } from './playtest-goals';
 import { cardTags, planFactsFor } from './playtest-server';
+import { cleanTrack, describeTrack, TRACKS, trackKey, type Track } from './playtest-track';
 import { PROMPT_VERSIONS } from './prompt-versions';
 
 export const PLAYTEST_HELP_MODEL = 'claude-opus-5-5';
@@ -50,7 +51,8 @@ export type Suggestion =
   | { key: string; type: 'goal'; goal: Goal; why: string }
   | { key: string; type: 'pilot'; pilot: string; hold: { mana: number; from: number } | null; why: string }
   | { key: string; type: 'keep'; keep: GoldfishSettings['keep']; why: string }
-  | { key: string; type: 'table'; table: GoldfishSettings['table']; why: string };
+  | { key: string; type: 'table'; table: GoldfishSettings['table']; why: string }
+  | { key: string; type: 'track'; track: Track; why: string };
 
 export type MarkState = 'accepted' | 'skipped' | 'rethink' | 'no';
 export interface Marks {
@@ -89,6 +91,7 @@ export function suggestionText(s: Suggestion, commander: string | null): string 
     case 'pilot': return `How it plays: ${PILOTS.find((p) => p.id === s.pilot)?.label ?? s.pilot}${s.hold ? `, keeping ${s.hold.mana} mana open from turn ${s.hold.from}` : ''}`;
     case 'keep': return `Keep: ${s.keep.lands[0]}–${s.keep.lands[1]} lands${s.keep.needs.map((n) => ` + ${n.atLeast} ${n.tag}`).join('')}`;
     case 'table': return `The table: ${Math.round(s.table.removal * 100)}% removal a turn, ${Math.round(s.table.counter * 100)}% counters on big spells${s.table.wipe ? `, a wipe on turn ${s.table.wipe}` : ''}`;
+    case 'track': return `Watch: ${describeTrack(s.track)}`;
   }
 }
 
@@ -127,6 +130,7 @@ Goal fields: conds (1-3), join "all"|"any", sameTurn (true only when the conditi
 How it plays: pilot one of ${PILOTS.map((p) => `"${p.id}" (${p.what})`).join('; ')}. For "hold" give holdMana and holdFrom.
 Keep rule: lands [low, high] in the opening seven, and needs [{tag, atLeast}] from the tag list.
 The table: removal 0-0.6 (chance each turn), counter 0-0.6 (spells of 4+ mana), wipe (a turn number or null). Suggest it only when the deck's plan depends on surviving interaction (a commander it leans on, a fragile engine).
+Numbers to watch beside the goals (the page shows only the ones pinned): ${TRACKS.map((t) => `"${t.kind}"${t.turn ? ' (with a turn)' : ''}: ${t.what}`).join('; ')}. Suggest one only when it tells this deck's owner something their goals don't.
 
 Rules:
 - Read the deck's cards and its plan. Goals must fit how THIS deck wins: its commander, key cards, engines, packages, combos. Never invent a theme from the deck's name.
@@ -135,7 +139,7 @@ Rules:
 - When the owner gave a reason on a suggestion (Rethink) or a message, follow it, and let it shape the rest.
 - At most 6 suggestions, the most useful first. Each "why" is one short sentence in plain words, naming the cards behind it. No source names, no rule numbers.
 
-Answer only JSON: {"read": "<one sentence: what this deck's test should check>", "suggestions": [{"type":"goal", "goal": {...}, "why": "..."} | {"type":"pilot", "pilot": "...", "holdMana"?: N, "holdFrom"?: N, "why": "..."} | {"type":"keep", "lands": [lo, hi], "needs": [...], "why": "..."} | {"type":"table", "removal": x, "counter": x, "wipe": N|null, "why": "..."}]}`;
+Answer only JSON: {"read": "<one sentence: what this deck's test should check>", "suggestions": [{"type":"goal", "goal": {...}, "why": "..."} | {"type":"pilot", "pilot": "...", "holdMana"?: N, "holdFrom"?: N, "why": "..."} | {"type":"keep", "lands": [lo, hi], "needs": [...], "why": "..."} | {"type":"table", "removal": x, "counter": x, "wipe": N|null, "why": "..."} | {"type":"track", "kind": "...", "turn"?: N, "why": "..."}]}`;
 
 export interface AskInput {
   /** The last run, as the page summarised it. */
@@ -145,7 +149,7 @@ export interface AskInput {
 }
 
 /** Keep what the model sent to what the app can run, on this deck. */
-export function parseSuggestions(data: unknown, deckNames: Set<string>, tagNames: Set<string>, have: Goal[], notForMe: string[], commander: string | null): { read: string; suggestions: Suggestion[] } {
+export function parseSuggestions(data: unknown, deckNames: Set<string>, tagNames: Set<string>, have: Goal[], notForMe: string[], commander: string | null, tracks: Track[] = []): { read: string; suggestions: Suggestion[] } {
   const d = (data ?? {}) as { read?: unknown; suggestions?: unknown };
   const out: Suggestion[] = [];
   const seen = new Set([...have.map((g) => describeGoal(g, commander)), ...notForMe]);
@@ -171,6 +175,9 @@ export function parseSuggestions(data: unknown, deckNames: Set<string>, tagNames
     } else if (r.type === 'keep') {
       const keep = cleanKeep({ lands: r.lands, needs: Array.isArray(r.needs) ? (r.needs as Array<{ tag?: string }>).filter((n) => !!n?.tag && tagNames.has(n.tag)) : [] });
       s = { key: '', type: 'keep', keep, why };
+    } else if (r.type === 'track') {
+      const t = cleanTrack({ kind: r.kind, turn: r.turn });
+      if (t && !tracks.some((x) => trackKey(x) === trackKey(t))) s = { key: '', type: 'track', track: t, why };
     } else if (r.type === 'table') {
       const t = cleanGoldfishSettings({ table: { removal: r.removal, counter: r.counter, wipe: r.wipe } }).table;
       if (t.removal || t.counter || t.wipe) s = { key: '', type: 'table', table: t, why };
@@ -204,6 +211,7 @@ export async function runPlaytestHelp(model: JsonModel, list: List, profileId: s
     `Tags in use on this deck: ${tags.tagNames.join('; ') || 'none'}`,
     '', 'The test as it stands:',
     ...play.settings.goals.map((g) => `- ${g.weight}: ${describeGoal(g, commander)}`),
+    `- Numbers watched: ${play.settings.track.map(describeTrack).join('; ') || 'none'}`,
     `- How it plays: ${PILOTS.find((p) => JSON.stringify(p.order) === JSON.stringify(play.settings.order) && JSON.stringify(p.hold ?? null) === JSON.stringify(play.settings.hold))?.label ?? 'a custom order'}; keeps ${play.settings.keep.lands[0]}–${play.settings.keep.lands[1]} lands`,
     ...(ask.lastRun ? ['', 'The last run:', ask.lastRun.slice(0, 2500)] : []),
     ...(reasons.length ? ['', 'What the owner said about your last suggestions:', ...reasons] : []),
@@ -213,7 +221,7 @@ export async function runPlaytestHelp(model: JsonModel, list: List, profileId: s
   progress('AI is reading the deck');
   const answer = await model({ step: PLAYTEST_HELP_STEP, system: PLAYTEST_HELP_SYSTEM, user, schema: { type: 'OBJECT' }, promptOnly: true, thinking: 'medium', timeoutMs: 4 * 60_000 }, { maxBusy: 1 });
   const deckNames = new Set([...commanders, ...main.map((c) => c.card.name)]);
-  const output = parseSuggestions(answer.data, deckNames, new Set(tags.tagNames), play.settings.goals, marks.notForMe.map((n) => n.text), commander);
+  const output = parseSuggestions(answer.data, deckNames, new Set(tags.tagNames), play.settings.goals, marks.notForMe.map((n) => n.text), commander, play.settings.track);
   const id = randomUUID();
   db().run('INSERT INTO deck_playtest_helps (id, listId, profileId, at, model, promptVersion, input, output) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [id, list.id, profileId, new Date().toISOString(), answer.model, PROMPT_VERSIONS.playtestHelp, JSON.stringify({ user }), JSON.stringify(output)]);
@@ -264,6 +272,7 @@ export async function actOnHelp(list: Pick<List, 'id' | 'commander'>, a: HelpAct
       if (s.type === 'pilot') { const p = PILOTS.find((x) => x.id === s.pilot)!; settings = { ...settings, order: p.order, hold: s.hold ?? p.hold ?? null }; }
       if (s.type === 'keep') settings = { ...settings, keep: s.keep };
       if (s.type === 'table') settings = { ...settings, table: s.table };
+      if (s.type === 'track' && !settings.track.some((t) => trackKey(t) === trackKey(s.track))) settings = { ...settings, track: [...settings.track, s.track].slice(0, 8) };
     }
   }
   if (settings !== current.settings) savePlaytest(list.id, { settings }, current);

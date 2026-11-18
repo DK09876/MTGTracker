@@ -888,9 +888,10 @@ export interface PlaytestState {
   snapshots?: import('./playtest-server').SnapshotRef[];
   help?: import('./playtest-help').HelpView;
   helpJob?: Job | null;
+  lastRun?: import('./deck-plan').SavedRun | null;
 }
 export const deckPlaytest = (listId: string) => get<PlaytestState>(paths.playtest(listId));
-export const savePlaytest = (listId: string, change: { settings?: GoldfishSettings; presets?: PlaytestState['presets'] }) =>
+export const savePlaytest = (listId: string, change: { settings?: GoldfishSettings; presets?: PlaytestState['presets']; lastRun?: Omit<import('./deck-plan').SavedRun, 'at' | 'previous'> }) =>
   send(`lists/${listId}/playtest`, 'PUT', change).then(json<{ settings: GoldfishSettings; presets: PlaytestState['presets'] }>);
 /** Another of your decks, or this one as a snapshot left it, to play against the same goals. */
 export interface PlaytestDeck { name: string; commander: ScryfallCard | null; cards: Array<{ card: ScryfallCard; quantity: number }>; cardTags?: Record<string, string[]> }

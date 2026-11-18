@@ -24,6 +24,7 @@
 
 import { cleanKeep, DEFAULT_KEEP, keeps, type KeepRule } from './keep';
 import { cleanGoals, fromLegacy, goalTurns, goodStart as isGoodStart, type Goal, type TurnState } from './playtest-goals';
+import { cleanTracks, type Track } from './playtest-track';
 import type { ScryfallCard } from './scryfall';
 
 const COLORS = ['W', 'U', 'B', 'R', 'G'] as const;
@@ -111,12 +112,14 @@ export interface GoldfishSettings {
   table: Table;
   /** What to look for in each game. */
   goals: Goal[];
+  /** The numbers the owner watches beside the goals (lib/playtest-track.ts). */
+  track: Track[];
 }
 
 export const DEFAULT_ORDER: PlayStep[] = [{ kind: 'mana' }, { kind: 'commander' }, { kind: 'biggest' }];
 export const DEFAULT_SETTINGS: GoldfishSettings = {
   games: 2000, turns: 8, drawFirst: true, keep: DEFAULT_KEEP, maxMulligans: 2, freeFirst: true, bottom: 'expensive',
-  order: DEFAULT_ORDER, hold: null, table: NO_TABLE, goals: [],
+  order: DEFAULT_ORDER, hold: null, table: NO_TABLE, goals: [], track: [{ kind: 'commander' }, { kind: 'stuck' }],
 };
 
 /** The ways the autopilot can play, by name. Custom is any other order. */
@@ -579,6 +582,8 @@ export interface GoldfishReport {
   commanderAverage: number | null;
   /** Share of games with a land drop missed by turn 3, 4 and 5. */
   missedLandBy: { 3: number; 4: number; 5: number };
+  /** Share of games with a land drop missed by each turn (index 0 = turn 1). */
+  missedByTurn: number[];
   /** Two lands or fewer on turn 4. */
   screw: number;
   /** Three or more lands stuck in hand at the end of turn 6. */
@@ -587,6 +592,8 @@ export interface GoldfishReport {
   manaByTurn: number[];
   /** Average mana value cast by the end of turn 4 and turn 6. */
   spentBy: { 4: number; 6: number };
+  /** Average mana value cast by the end of each turn. */
+  spentByTurn: number[];
   /** Share of games that cast nothing on each turn. */
   nothingByTurn: number[];
   mulliganRate: number;
@@ -621,6 +628,7 @@ export function report(logs: GameLog[], turns: number, goals: Goal[] = [], check
     missedLandBy: {
       3: share((l) => l.lands[2] < 3), 4: share((l) => l.lands[3] < 4), 5: share((l) => l.lands[4] < 5),
     },
+    missedByTurn: Array.from({ length: turns }, (_, t) => share((l) => (l.lands[t] ?? 0) < t + 1)),
     screw: share((l) => (l.lands[3] ?? 0) <= 2),
     flood: share((l) => l.landsInHand6 >= 3),
     manaByTurn: Array.from({ length: turns }, (_, t) => logs.reduce((n, l) => n + (l.mana[t] ?? 0), 0) / games),
@@ -628,6 +636,7 @@ export function report(logs: GameLog[], turns: number, goals: Goal[] = [], check
       4: logs.reduce((n, l) => n + l.spent.slice(0, 4).reduce((a, b) => a + b, 0), 0) / games,
       6: logs.reduce((n, l) => n + l.spent.slice(0, 6).reduce((a, b) => a + b, 0), 0) / games,
     },
+    spentByTurn: Array.from({ length: turns }, (_, t) => logs.reduce((n, l) => n + l.spent.slice(0, t + 1).reduce((a, b) => a + b, 0), 0) / games),
     nothingByTurn: Array.from({ length: turns }, (_, t) => share((l) => (l.spells[t] ?? 0) === 0)),
     mulliganRate: share((l) => l.mulligans > 0),
     checks: checks.map((check, i) => ({ check, share: share((l) => l.checks[i]) })),
@@ -787,5 +796,6 @@ export function cleanGoldfishSettings(raw: unknown): GoldfishSettings {
     hold,
     table: { removal: clampP(t.removal), counter: clampP(t.counter), wipe: Number.isInteger(t.wipe) && (t.wipe as number) >= 2 && (t.wipe as number) <= 12 ? t.wipe as number : null },
     goals,
+    track: r.track === undefined ? DEFAULT_SETTINGS.track : cleanTracks(r.track),
   };
 }

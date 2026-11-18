@@ -43,6 +43,15 @@ describe('what the ✦ helper may suggest', () => {
     expect(out.suggestions[1]).toMatchObject({ table: { removal: 0.2, counter: 0.1, wipe: 6 } });
   });
 
+  it('suggests numbers to watch that aren\'t pinned yet', () => {
+    const out = parseSuggestions({ suggestions: [
+      { type: 'track', kind: 'missedLand', turn: 3, why: 'A cheap deck that needs its third land.' },
+      { type: 'track', kind: 'stuck', why: 'Already pinned.' },
+      { type: 'track', kind: 'nonsense', why: 'Not a number.' },
+    ] }, deck, tags, [], [], null, [{ kind: 'stuck' }]);
+    expect(out.suggestions.map((s) => suggestionText(s, null))).toEqual(['Watch: Missed a land drop by turn 3']);
+  });
+
   it('stops at six', () => {
     const many = Array.from({ length: 9 }, (_, i) => ({ type: 'goal', goal: { conds: [{ kind: 'mana', amount: i + 2 }], by: 8 }, why: `Mana ${i}` }));
     expect(parseSuggestions({ suggestions: many }, deck, tags, [], [], null).suggestions).toHaveLength(6);

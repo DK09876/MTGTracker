@@ -28,6 +28,7 @@ import { cachedRoles, database } from './db';
 import { BASE_RANGES, JOB_LABELS, landNumber, rampRange, type JobId, type LandNumber } from './deck-numbers';
 import { cleanGoldfishSettings, DEFAULT_SETTINGS, type GoldfishSettings } from './goldfish';
 import type { Goal as PlaytestGoal } from './playtest-goals';
+import { startingTracks } from './playtest-track';
 import { COMMANDER_ROLES, PROTECTION_BY_LEAN, type CommanderRole, type DeckBuild, type Lean, type Stages } from './plan-detect';
 import { fixRoles, ROLES_VERSION } from './roles';
 import type { ScryfallCard } from './scryfall';
@@ -638,13 +639,63 @@ export interface PlaytestPreset { name: string; settings: GoldfishSettings }
 export function playtestFor(listId: string, commander: ScryfallCard | null, cards: Array<{ card: ScryfallCard; quantity: number }>, defaults?: () => PlaytestGoal[]): { settings: GoldfishSettings; presets: PlaytestPreset[]; saved: boolean } {
   const r = playDb().get('SELECT settings, presets FROM deck_playtest WHERE listId = ?', [listId]) as { settings: string; presets: string } | null;
   if (r) return { settings: cleanGoldfishSettings(JSON.parse(r.settings)), presets: (JSON.parse(r.presets) as PlaytestPreset[]).map((p) => ({ name: p.name, settings: cleanGoldfishSettings(p.settings) })), saved: true };
-  if (defaults) return { settings: { ...DEFAULT_SETTINGS, goals: defaults() }, presets: [], saved: false };
+  if (defaults) return { settings: { ...DEFAULT_SETTINGS, goals: defaults(), track: startingTracks(!!commander) }, presets: [], saved: false };
   const flip = planFor(listId, '', commander, cards).flip.value;
   const goals: PlaytestGoal[] = [
     ...(commander ? [{ id: 'plan-commander', conds: [{ kind: 'commander' as const }], join: 'all' as const, by: Math.min(10, Math.max(2, Math.round(commander.cmc ?? 4) + 1)), weight: 'must' as const, source: 'plan' as const }] : []),
     { id: 'plan-flip', conds: [{ kind: 'mana', amount: Math.max(3, flip) }], join: 'all', by: Math.min(10, Math.max(2, flip)), weight: 'must', source: 'plan' },
   ];
-  return { settings: { ...DEFAULT_SETTINGS, goals }, presets: [], saved: false };
+  return { settings: { ...DEFAULT_SETTINGS, goals, track: startingTracks(!!commander) }, presets: [], saved: false };
+}
+
+/**
+ * The deck's last playtest run, kept so the tab opens on it at once instead of
+ * playing again. The page says when it is out of date: `deckKey` and
+ * `settingsKey` are what it was played with (worked out by the page), and
+ * any change to either means a new run is due.
+ */
+export interface SavedRun {
+  at: string; deckKey: string; settingsKey: string; ms: number; report: unknown; impact: unknown;
+  /** The main board it was played with, "2 Island", to say which cards changed since. */
+  cards: string[];
+  /** The run before it with a different deck or test, in brief: for "since the last run". */
+  previous?: { at: string; cards: string[]; goodStart: number | null; goals: Array<{ id: string; share: number }> } | null;
+}
+
+let runsReady = false;
+function runsDb() {
+  const d = playDb();
+  if (!runsReady) {
+    d.run('CREATE TABLE IF NOT EXISTS deck_playtest_runs (listId TEXT PRIMARY KEY, run TEXT NOT NULL, updatedAt TEXT NOT NULL)');
+    runsReady = true;
+  }
+  return d;
+}
+
+export function lastRun(listId: string): SavedRun | null {
+  const r = runsDb().get('SELECT run FROM deck_playtest_runs WHERE listId = ?', [listId]) as { run: string } | null;
+  return r ? JSON.parse(r.run) as SavedRun : null;
+}
+
+/** Keep a run the page played. Refused (false) when it isn't the right shape or is far too big to be one. */
+export function saveRun(listId: string, raw: unknown): boolean {
+  const r = (raw ?? {}) as Partial<SavedRun>;
+  if (typeof r.deckKey !== 'string' || typeof r.settingsKey !== 'string' || !r.report || typeof r.report !== 'object') return false;
+  const before = lastRun(listId);
+  const brief = (x: SavedRun) => {
+    const rep = x.report as { goodStart?: number | null; goals?: Array<{ goal: { id: string }; share: number }> };
+    return { at: x.at, cards: x.cards ?? [], goodStart: rep.goodStart ?? null, goals: (rep.goals ?? []).map((g) => ({ id: g.goal.id, share: g.share })) };
+  };
+  // The same deck and test played again keeps the run before it; a change makes the old run the one before.
+  const previous = before ? (before.deckKey === r.deckKey && before.settingsKey === r.settingsKey ? before.previous ?? null : brief(before)) : null;
+  const run: SavedRun = {
+    at: new Date().toISOString(), deckKey: r.deckKey.slice(0, 80), settingsKey: r.settingsKey.slice(0, 80), ms: Number(r.ms) || 0, report: r.report,
+    impact: Array.isArray(r.impact) ? r.impact.slice(0, 120) : [], cards: Array.isArray(r.cards) ? r.cards.filter((c): c is string => typeof c === 'string').slice(0, 250) : [], previous,
+  };
+  const text = JSON.stringify(run);
+  if (text.length > 400_000) return false;
+  runsDb().run(`INSERT INTO deck_playtest_runs (listId, run, updatedAt) VALUES (?, ?, ?) ON CONFLICT(listId) DO UPDATE SET run = excluded.run, updatedAt = excluded.updatedAt`, [listId, text, run.at]);
+  return true;
 }
 
 export function savePlaytest(listId: string, change: { settings?: unknown; presets?: unknown }, current: { settings: GoldfishSettings; presets: PlaytestPreset[] }): { settings: GoldfishSettings; presets: PlaytestPreset[] } {

@@ -8,7 +8,7 @@
  * and anything you type, at the price shown on the button.
  */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { C } from './PlanTab';
 import Tip from './Tip';
@@ -35,6 +35,10 @@ export default function PlaytestHelp({ listId, help, job, lastRun, onState }: Pr
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const running = job?.status === 'running';
+  // Folded to one line unless asked, or a new batch has just come in.
+  const [shown, setShown] = useState(false);
+  const seenRun = useRef(help?.run?.id ?? null);
+  useEffect(() => { const id = help?.run?.id ?? null; if (id && id !== seenRun.current) setShown(true); seenRun.current = id; }, [help?.run?.id]);
   const act = async (a: api.PlaytestHelpAction) => {
     setBusy(true); setError(null);
     try { onState(await api.playtestHelp(listId, a)); } catch (e) { setError(e instanceof Error ? e.message : 'That didn’t work.'); } finally { setBusy(false); }
@@ -55,10 +59,19 @@ export default function PlaytestHelp({ listId, help, job, lastRun, onState }: Pr
     );
   }
 
+  if (!shown && !running) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className={C.aiBtn} aria-expanded={false} onClick={() => setShown(true)}>✦ {open.length ? `${open.length} suggestion${open.length > 1 ? 's' : ''} for this deck · Review` : 'Suggestions for this deck · Show'}</button>
+        {!open.length && <span className="text-[13px] text-[var(--muted)]">All answered. Open to ask for more.</span>}
+      </div>
+    );
+  }
+
   return (
     <section className={`${C.aiBox} flex flex-col gap-3`} aria-label="Suggested by AI">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className={`font-bold ${C.ai}`}>✦ Suggested for this deck</span>
+        <button type="button" className={`font-bold ${C.ai}`} aria-expanded onClick={() => setShown(false)}>✦ Suggested for this deck ▴</button>
         {open.length > 1 && <span className="flex gap-2"><button type="button" className={C.btn} disabled={busy} onClick={() => act({ action: 'acceptAll' })}>Accept all {open.length}</button></span>}
       </div>
       {running && <p role="status" className="text-[13px] text-[var(--muted)]">{(job?.detail || 'Working').replace(/[.…\s]+$/, '')}. This takes about a minute; you can keep using the page.</p>}

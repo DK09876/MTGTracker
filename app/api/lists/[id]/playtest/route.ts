@@ -6,7 +6,7 @@
  * decks and this deck's snapshots, and the ✦ helper's last run.
  *   ?deck=<id>      another of the owner's decks, to compare against
  *   ?snapshot=<id>  this deck as a snapshot left it
- * PUT {settings?, presets?}: save either.
+ * PUT {settings?, presets?, lastRun?}: save any of them (lastRun: the run the page just played).
  * POST {action: 'suggest', lastRun?, message?}: ask the ✦ helper in the
  *   background (Opus); 503 with no Claude key. Any other action is an answer
  *   to a suggestion (HelpAction). Both answer the helper's view.
@@ -16,7 +16,7 @@ import { NextResponse } from 'next/server';
 
 import { modelById, ModelError } from '@/lib/ai';
 import { cardsInList } from '@/lib/db';
-import { playtestFor, savePlaytest } from '@/lib/deck-plan';
+import { playtestFor, savePlaytest, saveRun } from '@/lib/deck-plan';
 import { latestJob, startJob } from '@/lib/jobs';
 import { startingGoals } from '@/lib/playtest-goals';
 import { actOnHelp, helpView, PLAYTEST_HELP_MODEL, runPlaytestHelp, type HelpAction } from '@/lib/playtest-help';
@@ -47,7 +47,11 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const owned = requireList(request, id);
   if (owned instanceof NextResponse) return owned;
-  const body = await request.json().catch(() => ({})) as { settings?: unknown; presets?: unknown };
+  const body = await request.json().catch(() => ({})) as { settings?: unknown; presets?: unknown; lastRun?: unknown };
+  if (body.lastRun !== undefined) {
+    if (!saveRun(id, body.lastRun)) return NextResponse.json({ error: 'That run couldn’t be kept.' }, { status: 400 });
+    if (body.settings === undefined && body.presets === undefined) return NextResponse.json({ ok: true });
+  }
   const main = cardsInList(id).filter((c) => c.board === 'main');
   const tags = await cardTags(id, main);
   const facts = await planFactsFor(owned.list, main, tags.tagNames);
