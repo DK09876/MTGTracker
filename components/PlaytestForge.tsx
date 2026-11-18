@@ -25,6 +25,10 @@ interface Props {
   listId: string;
   decks: OtherDeck[];
   deckName: string | null;
+  /** False when the test plan picks the decks and starts the run: only progress and results show here. */
+  controls?: boolean;
+  /** Changed by the page after it starts a run, to read the runs again. */
+  reloadKey?: number;
   byName: Map<string, ScryfallCard>;
   onOpen: (card: ScryfallCard) => void;
 }
@@ -33,7 +37,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const one = (x: number | null) => (x === null ? '–' : x.toFixed(1));
 const box = 'flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4';
 
-export default function PlaytestForge({ listId, decks, byName, onOpen }: Props) {
+export default function PlaytestForge({ listId, decks, byName, onOpen, controls = true, reloadKey = 0 }: Props) {
   const updating = useUpdating();
   const [state, setState] = useState<api.ForgeState | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +45,7 @@ export default function PlaytestForge({ listId, decks, byName, onOpen }: Props) 
   const [games, setGames] = useState(10);
   const [shown, setShown] = useState<api.ForgeRun | null>(null);
   const load = useCallback(() => api.forgeState(listId).then((s) => { setState(s); setShown((cur) => (cur && s.runs.some((r) => r.id === cur.id) ? cur : s.latest)); return s; }).catch((e) => { setError(e instanceof Error ? e.message : 'Couldn’t read Forge’s runs.'); return null; }), [listId]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load, reloadKey]);
   const running = state?.job?.status === 'running';
   useEffect(() => {
     if (!running) return;
@@ -64,7 +68,13 @@ export default function PlaytestForge({ listId, decks, byName, onOpen }: Props) 
           <h3 data-section="Real games" className="font-semibold">Real games against your other decks</h3>
           <Tip label="About Forge">Forge is an open-source Magic program with a full rules engine and computer players. The app hands it your decks and reads back every game. Its players are rule-based, not trained: they attack and block well and play combo badly, so use it for how the deck holds up and how fast it is, not as a power ranking.</Tip>
         </div>
-        {!state.status.ready ? (
+        {!controls ? (
+          <>
+            {running && <p role="status" className="text-sm">{state.job?.detail || 'Starting Forge'}…{state.job?.total ? <span className="text-[var(--muted)]"> ({state.job.done ?? 0} of {state.job.total})</span> : null} You can leave the page; it shows in the jobs menu.</p>}
+            {state.job?.status === 'failed' && <p role="alert" className="text-sm text-red-300">{state.job.error}</p>}
+            {!running && !state.runs.length && <p className="text-sm text-[var(--muted)]">No real games yet. Pick the decks in step 1 and play.</p>}
+          </>
+        ) : !state.status.ready ? (
           <div className="flex flex-col gap-2 text-sm">
             <p className="text-[#fab219]">Forge isn&apos;t set up on this server yet.</p>
             <p className="text-[var(--muted)]">{state.status.why}</p>

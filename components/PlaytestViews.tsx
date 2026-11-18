@@ -260,160 +260,124 @@ function BestSeven({ ctx }: { ctx: Ctx }) {
 
 // --- comparing ------------------------------------------------------------------------------
 
-interface CompareResult { base: GoldfishReport; variants: Array<{ id: string; label: string; report: GoldfishReport; rows: Compared[] }> }
+export interface CompareResult { base: GoldfishReport; variants: Array<{ id: string; label: string; report: GoldfishReport; rows: Compared[] }> }
 
-export function Compare({ ctx, decks, snapshots }: { ctx: Ctx; decks: api.PlaytestState['decks']; snapshots: api.PlaytestState['snapshots'] }) {
-  const [source, setSource] = useState<'version' | 'deck'>(snapshots?.length ? 'version' : 'deck');
-  const [snap, setSnap] = useState(snapshots?.[0]?.id ?? '');
-  const [picked, setPicked] = useState<string[]>([]);
-  const [state, setState] = useState<'idle' | 'running' | CompareResult | Error>('idle');
-  const run = async () => {
-    setState('running');
-    try {
-      const sides = source === 'version'
-        ? [{ id: snap, ...(await api.playtestSnapshot(ctx.listId, snap)) }]
-        : await Promise.all(picked.map(async (id) => ({ id, ...(await api.playtestDeck(ctx.listId, id)) })));
-      const variants = sides.map((s) => {
-        const tags = s.cardTags ?? ctx.cardTags;
-        return { id: s.id, label: source === 'version' ? `As “${s.name}”` : s.name, deck: simDeck(s.cards, (c) => tags[c.name] ?? []), commander: s.commander ? simCard(s.commander, tags[s.commander.name] ?? []) : null };
-      });
-      const r = await runJob<CompareResult>('compare', { kind: 'compare', deck: ctx.deck, commander: ctx.commander, seed: 1, settings: ctx.settings, commanderName: ctx.commanderCard?.name ?? null, variants });
-      setState(r);
-    } catch (e) { if (!replaced(e)) setState(e instanceof Error ? e : new Error('The comparison failed')); }
-  };
-  const r = typeof state === 'object' && !(state instanceof Error) ? state : null;
-  const can = source === 'version' ? !!snap : picked.length > 0;
+/** Play this deck and others (another deck, or this one as a snapshot left it) on the same shuffles. */
+export async function compareRun(ctx: Ctx, sides: Array<{ id: string; label: string; data: api.PlaytestDeck }>): Promise<CompareResult> {
+  const variants = sides.map((s) => {
+    const tags = s.data.cardTags ?? ctx.cardTags;
+    return { id: s.id, label: s.label, deck: simDeck(s.data.cards, (c) => tags[c.name] ?? []), commander: s.data.commander ? simCard(s.data.commander, tags[s.data.commander.name] ?? []) : null };
+  });
+  return runJob<CompareResult>('compare', { kind: 'compare', deck: ctx.deck, commander: ctx.commander, seed: 1, settings: ctx.settings, commanderName: ctx.commanderCard?.name ?? null, variants });
+}
+
+/** Step 1's choice of decks to compare with: up to three of the owner's others. */
+export function DeckPick({ decks, picked, onChange, max = 3 }: { decks: api.PlaytestState['decks']; picked: string[]; onChange: (ids: string[]) => void; max?: number }) {
+  if (!decks?.length) return <p className="text-sm text-[var(--muted)]">Your other decks show here once they have 40 cards or more.</p>;
   return (
-    <div className="flex flex-col gap-4">
-      <section className={box}>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Compare with">
-          <button type="button" role="radio" aria-checked={source === 'version'} className={`${C.pill} ${source === 'version' ? C.on : C.off}`} onClick={() => setSource('version')}>An earlier version of this deck</button>
-          <button type="button" role="radio" aria-checked={source === 'deck'} className={`${C.pill} ${source === 'deck' ? C.on : C.off}`} onClick={() => setSource('deck')}>Another of your decks</button>
-        </div>
-        {source === 'version' ? (
-          snapshots?.length ? (
-            <label className="flex flex-wrap items-center gap-2 text-sm">This deck now against
-              <select className="min-h-11 min-w-0 max-w-full rounded-xl border border-[#4a443b] bg-[var(--background)] px-2" value={snap} onChange={(e) => setSnap(e.target.value)}>
-                {snapshots.map((s) => <option key={s.id} value={s.id}>{s.name} · {new Date(s.at).toLocaleDateString()} · {s.size} cards{s.auto ? ' (automatic)' : ''}</option>)}
-              </select>
-            </label>
-          ) : <p className="text-sm text-[var(--muted)]">No snapshots yet. The deck takes one before each big change (Tune, Finish, an import), and you can take one from Cards → ⋯ → History.</p>
-        ) : (
-          decks?.length ? (
-            <div className="flex flex-wrap gap-2">
-              {decks.map((d) => {
-                const on = picked.includes(d.id);
-                return <button key={d.id} type="button" aria-pressed={on} disabled={!on && picked.length >= 3} onClick={() => setPicked((p) => (on ? p.filter((x) => x !== d.id) : [...p, d.id]))} className={`${C.chip} ${on ? 'ring-id' : ''} disabled:opacity-40`}>{d.name}{d.commander && <span className="text-xs text-[var(--muted)]"> · {d.commander}</span>}</button>;
-              })}
-            </div>
-          ) : <p className="text-sm text-[var(--muted)]">Your other decks show here once they have 40 cards or more.</p>
-        )}
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className={C.go} disabled={!can || state === 'running'} onClick={run}>{state === 'running' ? 'Playing…' : 'Compare'}</button>
-          <span className="text-[13px] text-[var(--muted)]">Same goals, same pilot, the same {ctx.settings.games.toLocaleString()} shuffles for each{source === 'deck' ? ' (up to three decks)' : ''}.</span>
-        </div>
-        {state instanceof Error && <p role="alert" className="text-sm text-red-300">{state.message}</p>}
-      </section>
-      {r?.variants.map((v) => {
+    <div className="flex flex-wrap gap-2">
+      {decks.map((d) => {
+        const on = picked.includes(d.id);
+        return <button key={d.id} type="button" aria-pressed={on} disabled={!on && picked.length >= max} onClick={() => onChange(on ? picked.filter((x) => x !== d.id) : [...picked, d.id])} className={`${C.chip} ${on ? 'ring-id' : ''} disabled:opacity-40`}>{on && <span aria-hidden>✓</span>}{d.name}{d.commander && <span className="text-xs text-[var(--muted)]"> · {d.commander}</span>}</button>;
+      })}
+    </div>
+  );
+}
+
+/** Step 1's choice of snapshot, for "did my changes help". */
+export function SnapshotPick({ snapshots, value, hasLastRun, onChange }: { snapshots: api.PlaytestState['snapshots']; value: string | null; hasLastRun: boolean; onChange: (id: string | null) => void }) {
+  return (
+    <label className="flex flex-wrap items-center gap-2 text-sm">Against
+      <select className="min-h-11 min-w-0 max-w-full rounded-xl border border-[#4a443b] bg-[var(--background)] px-2" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+        <option value="">{hasLastRun ? 'the last run (what changed since)' : 'the last run (none yet: this run becomes it)'}</option>
+        {snapshots?.map((s) => <option key={s.id} value={s.id}>a snapshot: {s.name} · {new Date(s.at).toLocaleDateString()}{s.auto ? ' (automatic)' : ''}</option>)}
+      </select>
+    </label>
+  );
+}
+
+export function CompareResults({ result, title }: { result: CompareResult; title?: (label: string) => string }) {
+  return (
+    <>
+      {result.variants.map((v) => {
         const good = v.rows.find((x) => x.id === 'good');
         const better = v.rows.filter((x) => x.diff.verdict === 'better' && x.id !== 'good').map((x) => x.label);
         const worse = v.rows.filter((x) => x.diff.verdict === 'worse' && x.id !== 'good').map((x) => x.label);
         const word = good ? verdictWord(good.diff.verdict) : null;
         return (
           <section key={v.id} className={box}>
-            <h3 className="font-semibold">{v.label} against this deck</h3>
+            <h3 className="font-semibold">{title ? title(v.label) : `${v.label} against this deck`}</h3>
             {word && good && <p className="text-[15px]"><span className="font-semibold" style={{ color: word.color }}>{word.icon} {good.diff.verdict === 'same' ? 'No real difference overall' : `${word.word} overall`}</span>: a good start {fmt(good, good.b)} of the time against {fmt(good, good.a)} for this deck.</p>}
             {(better.length > 0 || worse.length > 0) && <p className="text-sm text-[var(--muted)]">{better.length > 0 && <>Better at: {better.join('; ')}. </>}{worse.length > 0 && <>Worse at: {worse.join('; ')}.</>}</p>}
             <CompareTable rows={v.rows} a="This deck" b={v.label.length > 22 ? 'That one' : v.label} />
           </section>
         );
       })}
-    </div>
+    </>
   );
 }
 
-// --- try a change ---------------------------------------------------------------------------------
+// --- try a swap ---------------------------------------------------------------------------------
 
-interface Tested { out: string; into: ScryfallCard; rows: Compared[]; blind: boolean }
+export interface Tested { out: string; into: ScryfallCard; rows: Compared[]; blind: boolean }
 const refOf = (c: ScryfallCard): CardRef => ({ id: c.id, name: c.name, cmc: c.cmc ?? 0, manaCost: c.mana_cost ?? c.card_faces?.[0]?.mana_cost ?? '', typeLine: c.type_line ?? '', image: imageOf(c, 'small') });
 
-export function TryAChange({ ctx, onStage, initial = 'swap' }: { ctx: Ctx; onStage: (out: ScryfallCard, into: ScryfallCard, why: string) => Promise<string | null>; initial?: 'swap' | 'lands' }) {
-  const [mode, setMode] = useState<'swap' | 'lands'>(initial);
+/** Step 1's swap: a card out of the deck, any card in (the Maybeboard and Sideboard suggested). */
+export function SwapPick({ ctx, out, into, onChange }: { ctx: Ctx; out: string; into: string; onChange: (v: { out: string; into: string }) => void }) {
+  const outs = useMemo(() => [...new Set(ctx.cards.map((c) => c.card.name))].sort(), [ctx.cards]);
+  const candidates = useMemo(() => [...new Map(ctx.extras.map((c) => [c.card.name, c.card])).values()], [ctx.extras]);
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="What to try">
-        <button type="button" role="radio" aria-checked={mode === 'swap'} className={`${C.pill} ${mode === 'swap' ? C.on : C.off}`} onClick={() => setMode('swap')}>Swap a card</button>
-        <button type="button" role="radio" aria-checked={mode === 'lands'} className={`${C.pill} ${mode === 'lands' ? C.on : C.off}`} onClick={() => setMode('lands')}>More or fewer lands</button>
-      </div>
-      {mode === 'swap' ? <Swap ctx={ctx} onStage={onStage} /> : <Lands ctx={ctx} />}
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <span>Take out</span>
+      <select aria-label="Card to take out" className="min-h-11 min-w-0 max-w-[16rem] rounded-xl border border-[#4a443b] bg-[var(--background)] px-2" value={out} onChange={(e) => onChange({ out: e.target.value, into })}>
+        <option value="">a card in the deck…</option>{outs.map((n) => <option key={n}>{n}</option>)}
+      </select>
+      <span>put in</span>
+      <input list="playtest-swap-in" aria-label="Card to put in" placeholder="Any card, or one from your Maybeboard" className={`${C.input} w-64 max-w-full`} value={into} onChange={(e) => onChange({ out, into: e.target.value })} />
+      <datalist id="playtest-swap-in">{candidates.map((c) => <option key={c.id} value={c.name} />)}</datalist>
     </div>
   );
 }
 
-function Swap({ ctx, onStage }: { ctx: Ctx; onStage: (out: ScryfallCard, into: ScryfallCard, why: string) => Promise<string | null> }) {
-  const outs = useMemo(() => [...new Set(ctx.cards.map((c) => c.card.name))].sort(), [ctx.cards]);
-  const candidates = useMemo(() => [...new Map(ctx.extras.map((c) => [c.card.name, c.card])).values()], [ctx.extras]);
-  const [out, setOut] = useState('');
-  const [into, setInto] = useState('');
-  const [state, setState] = useState<'idle' | 'running' | Error>('idle');
-  const [tests, setTests] = useState<Tested[]>([]);
-  const [staged, setStaged] = useState<Record<number, string>>({});
-  const test = async () => {
-    setState('running');
-    try {
-      let card = candidates.find((c) => c.name.toLowerCase() === into.trim().toLowerCase()) ?? null;
-      if (!card) {
-        const found = await api.search(`!"${into.trim().replace(/"/g, '')}"`);
-        card = found.cards?.[0] ?? null;
-      }
-      if (!card) throw new Error(`Couldn’t find a card called “${into.trim()}”.`);
-      const tags = ctx.cardTags[card.name] ?? [];
-      const variantDeck = [...ctx.deck];
-      const i = variantDeck.findIndex((c) => c.name === out);
-      if (i < 0) throw new Error('Pick a card from the deck to take out.');
-      const inSim = simCard(card, tags);
-      variantDeck[i] = inSim;
-      const r = await runJob<CompareResult>('swap', { kind: 'compare', deck: ctx.deck, commander: ctx.commander, seed: 1, settings: ctx.settings, commanderName: ctx.commanderCard?.name ?? null, variants: [{ id: 'swap', label: 'swap', deck: variantDeck, commander: ctx.commander }] });
-      const named = new Set(ctx.settings.goals.flatMap((g) => g.conds.flatMap((c) => (c.kind === 'cards' ? [...(c.names ?? []), ...(c.tag ? ctx.deck.filter((x) => x.tags.includes(c.tag!)).map((x) => x.name) : [])] : []))));
-      const blind = !modelled(ctx.deck[i]) && !modelled(inSim) && !named.has(out) && !named.has(card.name) && !(tags.some((t) => ctx.settings.goals.some((g) => g.conds.some((c) => c.kind === 'cards' && c.tag === t))));
-      setTests((t) => [{ out, into: card!, rows: r.variants[0].rows, blind }, ...t].slice(0, 8));
-      setState('idle');
-    } catch (e) { if (!replaced(e)) setState(e instanceof Error ? e : new Error('The test failed')); }
-  };
+export async function swapRun(ctx: Ctx, out: string, into: string): Promise<Tested> {
+  const candidates = [...new Map(ctx.extras.map((c) => [c.card.name, c.card])).values()];
+  let card = candidates.find((c) => c.name.toLowerCase() === into.trim().toLowerCase()) ?? null;
+  if (!card) card = (await api.search(`!"${into.trim().replace(/"/g, '')}"`)).cards?.[0] ?? null;
+  if (!card) throw new Error(`Couldn’t find a card called “${into.trim()}”.`);
+  const tags = ctx.cardTags[card.name] ?? [];
+  const variantDeck = [...ctx.deck];
+  const i = variantDeck.findIndex((c) => c.name === out);
+  if (i < 0) throw new Error('Pick a card from the deck to take out.');
+  const inSim = simCard(card, tags);
+  variantDeck[i] = inSim;
+  const r = await runJob<CompareResult>('swap', { kind: 'compare', deck: ctx.deck, commander: ctx.commander, seed: 1, settings: ctx.settings, commanderName: ctx.commanderCard?.name ?? null, variants: [{ id: 'swap', label: 'swap', deck: variantDeck, commander: ctx.commander }] });
+  const named = new Set(ctx.settings.goals.flatMap((g) => g.conds.flatMap((c) => (c.kind === 'cards' ? [...(c.names ?? []), ...(c.tag ? ctx.deck.filter((x) => x.tags.includes(c.tag!)).map((x) => x.name) : [])] : []))));
+  const blind = !modelled(ctx.deck[i]) && !modelled(inSim) && !named.has(out) && !named.has(card.name) && !(tags.some((t) => ctx.settings.goals.some((g) => g.conds.some((c) => c.kind === 'cards' && c.tag === t))));
+  return { out, into: card, rows: r.variants[0].rows, blind };
+}
+
+export function SwapResults({ ctx, tests, onStage }: { ctx: Ctx; tests: Tested[]; onStage: (out: ScryfallCard, into: ScryfallCard, why: string) => Promise<string | null> }) {
+  const [staged, setStaged] = useState<Record<string, string>>({});
   return (
     <>
-      <section className={box}>
-        <h3 className="font-semibold">Try a swap before you make it</h3>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span>Take out</span>
-          <select aria-label="Card to take out" className="min-h-11 max-w-[16rem] rounded-xl border border-[#4a443b] bg-[var(--background)] px-2" value={out} onChange={(e) => setOut(e.target.value)}>
-            <option value="">a card in the deck…</option>{outs.map((n) => <option key={n}>{n}</option>)}
-          </select>
-          <span>put in</span>
-          <input list="playtest-swap-in" aria-label="Card to put in" placeholder="Any card, or one from your Maybeboard" className={`${C.input} w-64 max-w-full`} value={into} onChange={(e) => setInto(e.target.value)} />
-          <datalist id="playtest-swap-in">{candidates.map((c) => <option key={c.id} value={c.name} />)}</datalist>
-          <button type="button" className={C.go} disabled={!out || !into.trim() || state === 'running'} onClick={test}>{state === 'running' ? 'Playing…' : 'Test it'}</button>
-        </div>
-        <p className="text-[13px] text-[var(--muted)]">The same {ctx.settings.games.toLocaleString()} shuffles with one card changed, so the only difference is the card. Cards from your Maybeboard and Sideboard are suggested as you type.</p>
-        {state instanceof Error && <p role="alert" className="text-sm text-red-300">{state.message}</p>}
-      </section>
       {tests.map((t, k) => {
+        const key = `${t.out}>${t.into.name}`;
         const good = t.rows.find((r) => r.id === 'good');
         const word = good ? verdictWord(good.diff.verdict) : null;
         return (
-          <section key={`${t.out}-${t.into.name}-${k}`} className={box}>
-            <h3 className="font-semibold">−{t.out} · +{t.into.name}</h3>
+          <section key={`${key}-${k}`} className={box}>
+            <h3 className="font-semibold">−{t.out} · +{t.into.name}{k > 0 && <span className="ml-2 text-xs font-normal text-[var(--muted)]">an earlier test</span>}</h3>
             {t.blind
               ? <p className="text-sm text-[#fab219]">This test can only see the two cards&apos; costs: neither one makes mana, draws, tutors or is named in a goal, so the autopilot plays them alike. Real games in Forge can tell them apart.</p>
               : word && good && <p className="text-[15px]"><span className="font-semibold" style={{ color: word.color }}>{word.icon} {good.diff.verdict === 'same' ? 'No real difference' : word.word}</span>: a good start {fmt(good, good.b)} of the time, against {fmt(good, good.a)} now.</p>}
             <CompareTable rows={t.rows} a="Now" b="With the swap" />
             <div className="flex flex-wrap items-center gap-3">
-              {staged[k] ? <span className="text-sm text-[#7fd1a8]">{staged[k]}</span> : (
+              {staged[key] ? <span className="text-sm text-[#7fd1a8]">{staged[key]}</span> : (
                 <button type="button" className={C.btn} onClick={async () => {
                   const outCard = ctx.byName.get(t.out);
                   if (!outCard) return;
                   const msg = await onStage(outCard, t.into, `Playtest: ${good ? `good start ${fmt(good, good.a)} → ${fmt(good, good.b)}` : 'tested'} over ${ctx.settings.games.toLocaleString()} games.`);
-                  setStaged((s) => ({ ...s, [k]: msg ?? 'In Tune → Your changes. Nothing changes until you apply it there.' }));
+                  setStaged((s) => ({ ...s, [key]: msg ?? 'In Tune → Your changes. Nothing changes until you apply it there.' }));
                 }}>Add to Your changes in Tune</button>
               )}
             </div>
@@ -424,46 +388,34 @@ function Swap({ ctx, onStage }: { ctx: Ctx; onStage: (out: ScryfallCard, into: S
   );
 }
 
-interface SweepRow { delta: number; lands: number; rows: Compared[] }
+// --- more or fewer lands -------------------------------------------------------------------------
 
-function Lands({ ctx }: { ctx: Ctx }) {
-  const [state, setState] = useState<'idle' | 'running' | SweepRow[] | Error>('idle');
-  const keep = useMemo(() => ctx.settings.goals.flatMap((g) => g.conds.flatMap((c) => (c.kind === 'cards' && c.names ? c.names : []))), [ctx.settings.goals]);
-  const run = () => {
-    setState('running');
-    runJob<SweepRow[]>('sweep', { kind: 'sweep', deck: ctx.deck, commander: ctx.commander, seed: 1, settings: ctx.settings, deltas: [-3, -2, -1, 0, 1, 2, 3], keep })
-      .then(setState).catch((e) => { if (!replaced(e)) setState(e instanceof Error ? e : new Error('The test failed')); });
-  };
-  const rows = Array.isArray(state) ? state : null;
+export interface SweepRow { delta: number; lands: number; rows: Compared[] }
+
+export function landsRun(ctx: Ctx): Promise<SweepRow[]> {
+  const keep = ctx.settings.goals.flatMap((g) => g.conds.flatMap((c) => (c.kind === 'cards' && c.names ? c.names : [])));
+  return runJob<SweepRow[]>('sweep', { kind: 'sweep', deck: ctx.deck, commander: ctx.commander, seed: 1, settings: ctx.settings, deltas: [-3, -2, -1, 0, 1, 2, 3], keep });
+}
+
+export function LandsResult({ ctx, rows }: { ctx: Ctx; rows: SweepRow[] }) {
   const now = ctx.deck.filter((c) => c.kind === 'land').length;
+  const good = rows.map((r) => r.rows.find((x) => x.id === 'good'));
+  const missed = rows.map((r) => r.rows.find((x) => x.id === 'missed4'));
+  const best = rows.filter((r, i) => good[i]?.diff.verdict === 'better').sort((a, b) => (good[rows.indexOf(b)]?.b ?? 0) - (good[rows.indexOf(a)]?.b ?? 0))[0];
   return (
     <section className={box}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">More or fewer lands</h3>
-        <button type="button" className={C.go} disabled={state === 'running'} onClick={run}>{state === 'running' ? 'Playing…' : rows ? 'Play again' : `Try ${now - 3} to ${now + 3} lands`}</button>
-      </div>
-      <p className="text-[13px] text-[var(--muted)]">
-        The deck with up to three lands more or fewer, the same size. <Tip label="How the lands change">A land added takes the place of the most expensive spell that isn&apos;t mana, draw or named in a goal; a land cut becomes a spell of the deck&apos;s usual cost that does nothing else. The added land is your most common one.</Tip>
+      <h3 className="font-semibold">{rows[0]?.lands} to {rows[rows.length - 1]?.lands} lands</h3>
+      <p className="text-[15px]">{best ? <>At <b>{best.lands} lands</b> the deck gets a good start more often than at {now}, and the range clears zero.</> : <>No land count from {now - 3} to {now + 3} beats {now} by more than the dice.</>}</p>
+      <LineChart title="Good start and missed land drops, by land count" label={(i) => `${rows[i].lands} lands`} format={(v) => `${Math.round(v * 100)}%`}
+        max={Math.min(1, Math.ceil(Math.max(0.05, ...good.map((g) => (g?.b ?? 0) / 100), ...missed.map((m) => (m?.b ?? 0) / 100)) * 1.25 * 20) / 20)}
+        series={[
+          ...(good[0] ? [{ name: 'Good start', color: '#e8c558', values: good.map((g) => (g?.b ?? 0) / 100) }] : []),
+          { name: 'Missed a land drop by turn 4', color: '#d03b3b', values: missed.map((m) => (m?.b ?? 0) / 100), dashed: true },
+        ]}
+        marks={[{ i: 3, color: 'var(--muted)' }]} />
+      <p className="text-xs text-[var(--muted)]">
+        The same size each time. <Tip label="How the lands change">A land added takes the place of the most expensive spell that isn&apos;t mana, draw or named in a goal; a land cut becomes a spell of the deck&apos;s usual cost that does nothing else. The added land is your most common one.</Tip> Lands are set on the Plan; Tune&apos;s Lands adds or cuts them.
       </p>
-      {state instanceof Error && <p role="alert" className="text-sm text-red-300">{state.message}</p>}
-      {rows && (() => {
-        const good = rows.map((r) => r.rows.find((x) => x.id === 'good'));
-        const missed = rows.map((r) => r.rows.find((x) => x.id === 'missed4'));
-        const best = rows.filter((r, i) => good[i]?.diff.verdict === 'better').sort((a, b) => (good[rows.indexOf(b)]?.b ?? 0) - (good[rows.indexOf(a)]?.b ?? 0))[0];
-        return (
-          <>
-            <LineChart title="Good start and missed land drops, by land count" label={(i) => `${rows[i].lands} lands`} format={(v) => `${Math.round(v * 100)}%`}
-              max={Math.min(1, Math.ceil(Math.max(0.05, ...good.map((g) => (g?.b ?? 0) / 100), ...missed.map((m) => (m?.b ?? 0) / 100)) * 1.25 * 20) / 20)}
-              series={[
-                ...(good[0] ? [{ name: 'Good start', color: '#e8c558', values: good.map((g) => (g?.b ?? 0) / 100) }] : []),
-                { name: 'Missed a land drop by turn 4', color: '#d03b3b', values: missed.map((m) => (m?.b ?? 0) / 100), dashed: true },
-              ]}
-              marks={[{ i: 3, color: 'var(--muted)' }]} />
-            <p className="text-sm">{best ? <>At <b>{best.lands} lands</b> the deck gets a good start more often than at {now}, and the range clears zero. </> : <>No land count from {now - 3} to {now + 3} beats {now} by more than the dice. </>}
-              <span className="text-[var(--muted)]">Lands are set on the Plan; Tune&apos;s Lands adds or cuts them.</span></p>
-          </>
-        );
-      })()}
     </section>
   );
 }

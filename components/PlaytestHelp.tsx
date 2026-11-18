@@ -52,8 +52,8 @@ export default function PlaytestHelp({ listId, help, job, lastRun, onState }: Pr
   if (!run && !running) {
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className={C.aiBtn} disabled={busy || updating} title={updating ? UPDATING_TITLE : undefined} onClick={send}>✦ Suggest what to test{cost ? ` · ${cost}` : ''}</button>
-        <span className="text-[13px] text-[var(--muted)]">Claude reads the deck, its Plan and this run, and suggests goals and how to play it. Nothing changes until you accept.</span>
+        <button type="button" className={C.aiBtn} disabled={busy || updating} title={updating ? UPDATING_TITLE : undefined} onClick={send}>✦ Suggest goals for this deck{cost ? ` · ${cost}` : ''}</button>
+        <span className="text-[13px] text-[var(--muted)]">Claude reads the deck and its Plan and drafts goals, numbers to watch and how it should play. Nothing changes until you accept.</span>
         {error && <span role="alert" className="text-[13px] text-red-300">{error}</span>}
       </div>
     );

@@ -114,12 +114,50 @@ export interface GoldfishSettings {
   goals: Goal[];
   /** The numbers the owner watches beside the goals (lib/playtest-track.ts). */
   track: Track[];
+  /** What this test is for: the question, and what it needs (a snapshot, decks, a swap). */
+  test: TestPlan;
+}
+
+/** The question a test plan asks; each runs differently and shows its own results. */
+export type Question = 'consistent' | 'changes' | 'compare' | 'swap' | 'lands' | 'forge';
+export interface TestPlan {
+  question: Question;
+  /** Did my changes help: against this snapshot, or (none) the last run. */
+  snapshot?: string | null;
+  /** Compare and real games: the other decks. */
+  decks?: string[];
+  /** Swap: the card out of the deck, and the card in. */
+  out?: string;
+  into?: string;
+  /** Real games: how many. */
+  forgeGames?: number;
+}
+export const QUESTIONS: Array<{ id: Question; label: string; what: string }> = [
+  { id: 'consistent', label: 'How consistent is it?', what: 'How often it does what you want, and by when.' },
+  { id: 'changes', label: 'Did my changes help?', what: 'This deck now against the last run, or a saved snapshot of it.' },
+  { id: 'compare', label: 'How does it compare with my other decks?', what: 'The same goals, played by up to three of your decks.' },
+  { id: 'swap', label: 'Should I swap a card?', what: 'One card out, one in, on the same shuffles.' },
+  { id: 'lands', label: 'How many lands should it run?', what: 'Three lands fewer to three more, side by side.' },
+  { id: 'forge', label: 'How does it do in real games?', what: 'Full games against your other decks, every card played for real (Forge).' },
+];
+export function cleanTest(raw: unknown): TestPlan {
+  const r = (raw ?? {}) as Partial<TestPlan>;
+  const question: Question = QUESTIONS.some((q) => q.id === r.question) ? r.question! : 'consistent';
+  const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 200) : undefined);
+  return {
+    question,
+    ...(str(r.snapshot) ? { snapshot: str(r.snapshot) } : {}),
+    ...(Array.isArray(r.decks) ? { decks: r.decks.filter((d): d is string => typeof d === 'string').slice(0, 3) } : {}),
+    ...(str(r.out) ? { out: str(r.out) } : {}),
+    ...(str(r.into) ? { into: str(r.into) } : {}),
+    ...([4, 10, 20, 50].includes(Number(r.forgeGames)) ? { forgeGames: Number(r.forgeGames) } : {}),
+  };
 }
 
 export const DEFAULT_ORDER: PlayStep[] = [{ kind: 'mana' }, { kind: 'commander' }, { kind: 'biggest' }];
 export const DEFAULT_SETTINGS: GoldfishSettings = {
   games: 2000, turns: 8, drawFirst: true, keep: DEFAULT_KEEP, maxMulligans: 2, freeFirst: true, bottom: 'expensive',
-  order: DEFAULT_ORDER, hold: null, table: NO_TABLE, goals: [], track: [{ kind: 'commander' }, { kind: 'stuck' }],
+  order: DEFAULT_ORDER, hold: null, table: NO_TABLE, goals: [], track: [{ kind: 'commander' }, { kind: 'stuck' }], test: { question: 'consistent' },
 };
 
 /** The ways the autopilot can play, by name. Custom is any other order. */
@@ -797,5 +835,6 @@ export function cleanGoldfishSettings(raw: unknown): GoldfishSettings {
     table: { removal: clampP(t.removal), counter: clampP(t.counter), wipe: Number.isInteger(t.wipe) && (t.wipe as number) >= 2 && (t.wipe as number) <= 12 ? t.wipe as number : null },
     goals,
     track: r.track === undefined ? DEFAULT_SETTINGS.track : cleanTracks(r.track),
+    test: cleanTest(r.test),
   };
 }

@@ -25,6 +25,8 @@ interface Props {
   hasCommander: boolean;
   onChange: (settings: GoldfishSettings) => void;
   onPresets: (presets: Array<{ name: string; settings: GoldfishSettings }>) => void;
+  /** The test plan names and saves plans itself: leave the presets out here. */
+  showPresets?: boolean;
 }
 
 const sel = 'min-h-11 min-w-0 max-w-full rounded-xl border border-[#4a443b] bg-[var(--background)] px-2 text-sm';
@@ -46,7 +48,7 @@ export function summary(s: GoldfishSettings): string {
   return [pilot, `keeps ${describeKeep(s.keep)}`, s.drawFirst ? 'draws on turn 1' : 'skips the first draw', TABLE_LABEL[tableOf(s.table)].toLowerCase(), `${s.games.toLocaleString()} games of ${s.turns} turns`].join(' · ');
 }
 
-export default function PlaytestSettings({ settings, presets, cards, cardTags, tagNames, hasCommander, onChange, onPresets }: Props) {
+export default function PlaytestSettings({ settings, presets, cards, cardTags, tagNames, hasCommander, onChange, onPresets, showPresets = true }: Props) {
   const [presetName, setPresetName] = useState('');
   const [newStep, setNewStep] = useState(tagNames[0] ?? '');
   const set = (patch: Partial<GoldfishSettings>) => onChange({ ...settings, ...patch });
@@ -151,7 +153,7 @@ export default function PlaytestSettings({ settings, presets, cards, cardTags, t
         </div>
       </section>
 
-      <section className="flex flex-col gap-2">
+      {showPresets && <section className="flex flex-col gap-2">
         <H tip="A preset keeps every setting and goal under a name, to come back to: a fast-table test, a combo-hunting one.">Presets</H>
         <div className="flex flex-wrap items-center gap-2">
           <select aria-label="Load a preset" className={sel} value="" onChange={(e) => { const p = presets.find((x) => x.name === e.target.value); if (p) onChange(p.settings); }}>
@@ -167,7 +169,7 @@ export default function PlaytestSettings({ settings, presets, cards, cardTags, t
             </select>
           )}
         </div>
-      </section>
+      </section>}
     </div>
   );
 }
