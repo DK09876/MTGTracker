@@ -36,7 +36,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return other ? NextResponse.json(other) : NextResponse.json({ error: 'That deck isn’t one of yours.' }, { status: 404 });
   }
   if (q.get('snapshot')) {
-    const snap = snapshotDeck(id, q.get('snapshot')!);
+    const snap = await snapshotDeck(id, q.get('snapshot')!);
     return snap ? NextResponse.json(snap) : NextResponse.json({ error: 'That snapshot is gone.' }, { status: 404 });
   }
   const page = await playtestPage(owned.list, owned.profile);

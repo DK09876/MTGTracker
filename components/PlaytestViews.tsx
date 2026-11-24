@@ -10,12 +10,13 @@
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import CardName from './CardName';
+import CardText, { CardLink } from './CardText';
 import { C } from './PlanTab';
 import { Columns, LineChart, RangeBar, SERIES_COLORS } from './PlaytestChart';
 import { replaced, runJob } from './playtest-worker';
 import Tip from './Tip';
 import * as api from '@/lib/api';
+import { lookCard } from '@/lib/card-cache';
 import type { ListedCard } from '@/lib/db';
 import { modelled, simCard, simDeck, type BestHand, type GameLog, type GoldfishReport, type GoldfishSettings, type SimCard } from '@/lib/goldfish';
 import type { WatchFilter } from '@/lib/goldfish.worker';
@@ -73,7 +74,7 @@ export function CompareTable({ rows, a, b }: { rows: Compared[]; a: string; b: s
               const digits = r.unit === 'pts' ? 0 : 1;
               return (
                 <tr key={r.id} className="border-t border-[var(--border)]">
-                  <td className="py-2 pr-3">{r.id === 'good' ? <b>{r.label}</b> : r.label}</td>
+                  <td className="py-2 pr-3">{r.id === 'good' ? <b>{r.label}</b> : <CardText text={r.label} />}</td>
                   <td className="px-2 py-2 text-right tabular-nums">{fmt(r, r.a)}</td>
                   <td className="px-2 py-2 text-right tabular-nums">{fmt(r, r.b)}</td>
                   <td className="whitespace-nowrap px-2 py-2 font-semibold" style={{ color: v.color }}>{v.icon} {v.word}</td>
@@ -107,7 +108,7 @@ export function Consistency({ ctx, report, stale, before = {}, onTrack, onWatch 
             return (
               <section key={goal.id} className={box}>
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="min-w-0 font-semibold leading-snug">{goal.source === 'ai' && <span className="mr-1 text-[#c3a6e6]">✦</span>}{describeGoal(goal, commanderName)}</h3>
+                  <h3 className="min-w-0 font-semibold leading-snug">{goal.source === 'ai' && <span className="mr-1 text-[#c3a6e6]">✦</span>}<CardText text={describeGoal(goal, commanderName)} /></h3>
                   <span className="shrink-0 text-xs text-[var(--muted)]">{goal.weight === 'must' ? 'must' : goal.weight === 'nice' ? 'nice to have' : 'avoid'}</span>
                 </div>
                 <p className="text-sm"><span className="font-display text-[28px] font-bold tabular-nums" style={{ color: tone }}>{pct(share)}</span> <span className="text-[var(--muted)]">{fail ? 'of games had it' : `of games, by turn ${goal.by}`}</span>
@@ -116,7 +117,7 @@ export function Consistency({ ctx, report, stale, before = {}, onTrack, onWatch 
                     return <span className={`ml-2 text-xs font-semibold ${better ? 'text-[#7fd1a8]' : 'text-[#fab219]'}`}>{share > before[goal.id] ? '▲' : '▼'} from {pct(before[goal.id])}</span>;
                   })()}</p>
                 {!fail && <LineChart table={false} title={`${describeGoal(goal, commanderName)}, met by each turn`} height={130} series={[{ name: 'Met by this turn', color: SERIES_COLORS[i % SERIES_COLORS.length], values: byTurn }]} marks={[{ i: goal.by - 1, color: 'var(--muted)' }]} />}
-                {goal.why && <p className="text-xs text-[#c3a6e6]">✦ {goal.why}</p>}
+                {goal.why && <p className="text-xs text-[#c3a6e6]">✦ <CardText text={goal.why} /></p>}
                 {!fail && share < 0.95 && <button type="button" className="self-start text-[13px] text-[var(--muted)] underline underline-offset-4 hover:text-[var(--foreground)]" onClick={() => onWatch(goal.id)}>Watch a game that missed it</button>}
               </section>
             );
@@ -164,7 +165,7 @@ export function Consistency({ ctx, report, stale, before = {}, onTrack, onWatch 
                   return (
                     <li key={s.name} className="flex items-center gap-3 text-sm">
                       {img ? <Image src={img} alt="" width={32} height={45} className="rounded" unoptimized /> : <span className="h-[45px] w-8 rounded bg-[var(--surface-hover)]" />}
-                      <CardName name={s.name} card={card} onOpen={ctx.onOpen} className="min-w-0 flex-1 truncate" />
+                      <CardLink name={s.name} className="min-w-0 flex-1 truncate" />
                       <span className="tabular-nums text-[var(--muted)]">{pct(s.share)} of games drawn</span>
                     </li>
                   );
@@ -188,7 +189,7 @@ export function Consistency({ ctx, report, stale, before = {}, onTrack, onWatch 
       <details className="rounded-xl border border-[var(--border)] px-4 py-3 text-[13px]">
         <summary className="min-h-9 cursor-pointer py-1 text-[var(--muted)]">What this run doesn&apos;t model: {unmodelled.length} cards are cast for their cost only, and nothing interacts with you{tableOn ? ' beyond the table you set' : ''}.</summary>
         <p className="mt-2 text-[var(--muted)]">Draw spells draw, engines draw each turn, tutors fetch, rituals and Treasures make mana. These cards do nothing more than cost their mana here: no combat, no triggers, no copies. Real games in Forge play them for real.</p>
-        <p className="mt-2 leading-relaxed">{unmodelled.map((n, i) => <span key={n}>{i ? ' · ' : ''}<CardName name={n} card={ctx.byName.get(n)} onOpen={ctx.onOpen} /></span>)}</p>
+        <p className="mt-2 leading-relaxed">{unmodelled.map((n, i) => <span key={n}>{i ? ' · ' : ''}<CardLink name={n} /></span>)}</p>
       </details>
     </div>
   );
@@ -342,7 +343,7 @@ export function SwapPick({ ctx, out, into, onChange }: { ctx: Ctx; out: string; 
 export async function swapRun(ctx: Ctx, out: string, into: string): Promise<Tested> {
   const candidates = [...new Map(ctx.extras.map((c) => [c.card.name, c.card])).values()];
   let card = candidates.find((c) => c.name.toLowerCase() === into.trim().toLowerCase()) ?? null;
-  if (!card) card = (await api.search(`!"${into.trim().replace(/"/g, '')}"`)).cards?.[0] ?? null;
+  if (!card) { const st = await lookCard(into.trim()); card = st.status === 'found' ? st.card : null; }
   if (!card) throw new Error(`Couldn’t find a card called “${into.trim()}”.`);
   const tags = ctx.cardTags[card.name] ?? [];
   const variantDeck = [...ctx.deck];
@@ -366,7 +367,7 @@ export function SwapResults({ ctx, tests, onStage }: { ctx: Ctx; tests: Tested[]
         const word = good ? verdictWord(good.diff.verdict) : null;
         return (
           <section key={`${key}-${k}`} className={box}>
-            <h3 className="font-semibold">−{t.out} · +{t.into.name}{k > 0 && <span className="ml-2 text-xs font-normal text-[var(--muted)]">an earlier test</span>}</h3>
+            <h3 className="font-semibold">−<CardLink name={t.out} /> · +<CardLink name={t.into.name} />{k > 0 && <span className="ml-2 text-xs font-normal text-[var(--muted)]">an earlier test</span>}</h3>
             {t.blind
               ? <p className="text-sm text-[#fab219]">This test can only see the two cards&apos; costs: neither one makes mana, draws, tutors or is named in a goal, so the autopilot plays them alike. Real games in Forge can tell them apart.</p>
               : word && good && <p className="text-[15px]"><span className="font-semibold" style={{ color: word.color }}>{word.icon} {good.diff.verdict === 'same' ? 'No real difference' : word.word}</span>: a good start {fmt(good, good.b)} of the time, against {fmt(good, good.a)} now.</p>}
@@ -422,7 +423,7 @@ export function LandsResult({ ctx, rows }: { ctx: Ctx; rows: SweepRow[] }) {
 
 // --- which cards pull their weight ------------------------------------------------------------------
 
-export function Cards({ ctx, impact, games }: { ctx: Ctx; impact: CardImpact[]; games: number }) {
+export function Cards({ impact, games }: { impact: CardImpact[]; games: number }) {
   const [all, setAll] = useState(false);
   const top = impact.slice(0, 8), bottom = impact.slice(-8).reverse();
   const rows = all ? impact : [...top, ...bottom.filter((b) => !top.some((t) => t.name === b.name))];
@@ -437,7 +438,7 @@ export function Cards({ ctx, impact, games }: { ctx: Ctx; impact: CardImpact[]; 
             const good = c.lo > 0 ? true : c.hi < 0 ? false : null;
             return (
               <li key={c.name} className="grid grid-cols-[minmax(0,1fr)_7rem_4.5rem] items-center gap-3 border-t border-[var(--border)] py-1.5 text-sm sm:grid-cols-[minmax(0,1fr)_12rem_5rem]">
-                <span className="min-w-0 truncate"><CardName name={c.name} card={ctx.byName.get(c.name)} onOpen={ctx.onOpen} /> <span className="text-xs text-[var(--faint)]">· {c.seen} games</span></span>
+                <span className="min-w-0 truncate"><CardLink name={c.name} /> <span className="text-xs text-[var(--faint)]">· {c.seen} games</span></span>
                 <RangeBar mean={c.delta} lo={c.lo} hi={c.hi} span={span} good={good} />
                 <span className="text-right tabular-nums" style={{ color: good === null ? 'var(--muted)' : good ? STATUS.good : STATUS.bad }}>{signed(c.delta)} pts</span>
               </li>
@@ -467,7 +468,7 @@ export function Watch({ ctx, initial = 'any', autoplay = false }: { ctx: Ctx; in
   const first = useRef(autoplay);
   useEffect(() => { if (first.current) { first.current = false; go(0); } });
   const r = typeof state === 'object' && !(state instanceof Error) ? state : null;
-  const name = (n: string) => <CardName key={n} name={n} card={ctx.byName.get(n) ?? (ctx.commanderCard?.name === n ? ctx.commanderCard : undefined)} onOpen={ctx.onOpen} />;
+  const name = (n: string) => <CardLink key={n} name={n} />;
   const list = (ns: string[]) => (ns.length ? ns.map((n, i) => <span key={`${n}-${i}`}>{i ? ', ' : ''}{name(n)}</span>) : <span className="text-[var(--faint)]">nothing</span>);
   return (
     <section className={box}>
@@ -497,8 +498,8 @@ export function Watch({ ctx, initial = 'any', autoplay = false }: { ctx: Ctx; in
                   <span><span className="text-[var(--muted)]">Drew </span>{list(t.drew)}</span>
                   <span><span className="text-[var(--muted)]">Land </span>{t.land ? name(t.land) : <span className="text-[#fab219]">none</span>}</span>
                   <span><span className="text-[var(--muted)]">Cast </span>{list(t.cast)}</span>
-                  {t.events.map((e) => <span key={e} className="text-[#c3a6e6]">{e}</span>)}
-                  {missed.map((g) => <span key={g.id} className="text-[#ef8a74]">✗ Missed: {describeGoal(g, commanderName)}</span>)}
+                  {t.events.map((e) => <span key={e} className="text-[#c3a6e6]"><CardText text={e} /></span>)}
+                  {missed.map((g) => <span key={g.id} className="text-[#ef8a74]">✗ Missed: <CardText text={describeGoal(g, commanderName)} /></span>)}
                 </li>
               );
             })}
@@ -507,7 +508,7 @@ export function Watch({ ctx, initial = 'any', autoplay = false }: { ctx: Ctx; in
             {ctx.settings.goals.map((g, i) => {
               const at = r.log!.goals[i];
               const ok = g.weight === 'fail' ? at === null : at !== null;
-              return <li key={g.id}><span style={{ color: ok ? STATUS.good : STATUS.bad }}>{ok ? '✓' : '✗'}</span> {describeGoal(g, commanderName)}{at !== null ? <span className="text-[var(--muted)]"> · turn {at}</span> : null}</li>;
+              return <li key={g.id}><span style={{ color: ok ? STATUS.good : STATUS.bad }}>{ok ? '✓' : '✗'}</span> <CardText text={describeGoal(g, commanderName)} />{at !== null ? <span className="text-[var(--muted)]"> · turn {at}</span> : null}</li>;
             })}
           </ul>
         </>

@@ -25,6 +25,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { cardById } from './cards';
 import { cardsInList, database, getList } from './db';
 import { forgeStats, parseForgeLog, type ForgeDeckInfo, type ForgeGame } from './forge-log';
 import type { ScryfallCard } from './scryfall';
@@ -65,11 +66,10 @@ const forgeName = (c: ScryfallCard) => (c.layout === 'split' ? c.name : c.name.s
 
 export interface PodDeck { id: string; name: string; commander: string | null; key: string }
 
-function deckFile(key: string, listId: string): { text: string; info: ForgeDeckInfo } {
+async function deckFile(key: string, listId: string): Promise<{ text: string; info: ForgeDeckInfo }> {
   const list = database().get('SELECT commanderId FROM lists WHERE id = ?', [listId]) as { commanderId: string | null } | null;
   const main = cardsInList(listId).filter((c) => c.board === 'main');
-  const cmdRow = list?.commanderId ? database().get('SELECT data FROM cards WHERE id = ?', [list.commanderId]) as { data: string } | null : null;
-  const commander = cmdRow ? JSON.parse(cmdRow.data) as ScryfallCard : null;
+  const commander = list?.commanderId ? await cardById(list.commanderId) : null;
   const partners = main.filter((c) => c.slot === 'partner');
   const rest = main.filter((c) => c.slot !== 'partner');
   const types: Record<string, string> = {};
@@ -154,11 +154,11 @@ export async function runPod(listId: string, profile: string | null, decks: PodD
   db().run('INSERT INTO forge_runs (id, listId, profileId, at, status, games, decks) VALUES (?, ?, ?, ?, ?, ?, ?)', [id, listId, profile, new Date().toISOString(), 'running', games, JSON.stringify(decks)]);
   try {
     mkdirSync(dir, { recursive: true });
-    const infos = decks.map((d) => {
-      const f = deckFile(d.key, d.id);
+    const infos = await Promise.all(decks.map(async (d) => {
+      const f = await deckFile(d.key, d.id);
       writeFileSync(join(dir, `${d.key}.dck`), f.text);
       return f.info;
-    });
+    }));
     // One batch per seat order, so each deck sits first in turn.
     const batches = decks.length > 1 ? decks.length : 1;
     const per = Math.ceil(games / batches);

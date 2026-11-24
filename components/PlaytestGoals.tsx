@@ -11,6 +11,7 @@
 
 import { useState } from 'react';
 
+import CardText from './CardText';
 import { C } from './PlanTab';
 import Tip from './Tip';
 import { describeGoal, MAX_GOALS, type Cond, type Goal, type Weight, type Zone } from '@/lib/playtest-goals';
@@ -145,8 +146,8 @@ function GoalEditor({ goal, commander, tagNames, deckNames, onChange, onRemove, 
           <>by turn <select aria-label="By turn" className={sel} value={goal.by} onChange={(e) => set({ by: Number(e.target.value) })}>{turns.map((t) => <option key={t}>{t}</option>)}</select></>
         )}
       </div>
-      {goal.why && <p className="text-xs text-[#c3a6e6]">✦ {goal.why}</p>}
-      <p className="text-[13px] text-[var(--muted)]">Reads: <span className="text-[var(--foreground)]">{describeGoal(goal, commander)}</span></p>
+      {goal.why && <p className="text-xs text-[#c3a6e6]">✦ <CardText text={goal.why} /></p>}
+      <p className="text-[13px] text-[var(--muted)]">Reads: <span className="text-[var(--foreground)]"><CardText text={describeGoal(goal, commander)} /></span></p>
       {more ? (
         <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-3">
           {goal.conds.length < 3 && <button type="button" className={C.btn} onClick={() => set({ conds: [...goal.conds, fresh('cards', tagNames)] })}>＋ Another condition</button>}

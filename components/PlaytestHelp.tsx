@@ -10,9 +10,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import CardText from './CardText';
 import { C } from './PlanTab';
 import Tip from './Tip';
 import * as api from '@/lib/api';
+import { withoutMarks } from '@/lib/chat-text';
 import type { Job } from '@/lib/jobs';
 import type { HelpView } from '@/lib/playtest-help';
 import { UPDATING_TITLE, useUpdating } from '@/lib/use-reach';
@@ -76,7 +78,7 @@ export default function PlaytestHelp({ listId, help, job, lastRun, onState }: Pr
       </div>
       {running && <p role="status" className="text-[13px] text-[var(--muted)]">{(job?.detail || 'Working').replace(/[.…\s]+$/, '')}. This takes about a minute; you can keep using the page.</p>}
       {job?.status === 'failed' && job.error && <p role="alert" className="text-[13px] text-red-300">{job.error}</p>}
-      {run?.read && <p className="text-[13px]">{run.read}</p>}
+      {run?.read && <p className="text-[13px]"><CardText text={run.read} /></p>}
       <ul className="flex flex-col">
         {run?.suggestions.map((s) => {
           const reason = reasons[s.key] ?? s.reason ?? '';
@@ -84,8 +86,8 @@ export default function PlaytestHelp({ listId, help, job, lastRun, onState }: Pr
             <li key={s.key} className="flex flex-col gap-2 border-t border-[#3a3046] py-2.5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-[1_1_18rem]">
-                  <p className={`font-semibold ${s.state === 'skipped' || s.state === 'no' ? 'text-[var(--muted)] line-through' : ''}`}>{s.text}</p>
-                  <p className="text-[13px] text-[var(--muted)]">{s.why}</p>
+                  <p className={`font-semibold ${s.state === 'skipped' || s.state === 'no' ? 'text-[var(--muted)] line-through' : ''}`}><CardText text={s.text} /></p>
+                  <p className="text-[13px] text-[var(--muted)]"><CardText text={s.why} /></p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {s.state === 'open' || s.state === 'rethink' ? (
@@ -106,7 +108,7 @@ export default function PlaytestHelp({ listId, help, job, lastRun, onState }: Pr
               {(reasons[s.key] !== undefined || s.state === 'rethink') && s.state !== 'accepted' && s.state !== 'no' && (
                 <div className="flex flex-wrap items-center gap-2">
                   <input className={`${C.input} min-w-0 flex-[1_1_16rem]`} placeholder="Why? For example: count copied spells too, and make it turn 7" value={reason}
-                    onChange={(e) => setReasons((r) => ({ ...r, [s.key]: e.target.value }))} aria-label={`Your reason for ${s.text}`} />
+                    onChange={(e) => setReasons((r) => ({ ...r, [s.key]: e.target.value }))} aria-label={`Your reason for ${withoutMarks(s.text)}`} />
                   <button type="button" className={C.btn} disabled={busy || !reason.trim()} onClick={() => act({ action: 'rethink', key: s.key, reason })}>Save reason</button>
                 </div>
               )}
@@ -131,7 +133,7 @@ export default function PlaytestHelp({ listId, help, job, lastRun, onState }: Pr
             <summary className="min-h-9 cursor-pointer py-1 text-[var(--muted)]">Not for me on this deck · {help.notForMe.length} Claude won’t suggest again</summary>
             <ul className="mt-1 flex flex-col gap-1">
               {help.notForMe.map((n) => (
-                <li key={n.text} className="flex flex-wrap items-center gap-2"><span>{n.text}{n.reason && <span className="text-[var(--muted)]"> · “{n.reason}”</span>}</span>
+                <li key={n.text} className="flex flex-wrap items-center gap-2"><span><CardText text={n.text} />{n.reason && <span className="text-[var(--muted)]"> · “<CardText text={n.reason} />”</span>}</span>
                   <button type="button" className="min-h-9 px-2 text-[var(--muted)] underline underline-offset-4" onClick={() => act({ action: 'forget', text: n.text })}>allow again</button></li>
               ))}
             </ul>

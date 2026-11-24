@@ -11,14 +11,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import CardName from './CardName';
+import { CardLink } from './CardText';
 import { C } from './PlanTab';
 import { LineChart, SERIES_COLORS } from './PlaytestChart';
 import Tip from './Tip';
 import * as api from '@/lib/api';
 import type { OtherDeck } from '@/lib/playtest-server';
 import type { ForgeGame } from '@/lib/forge-log';
-import type { ScryfallCard } from '@/lib/scryfall';
 import { UPDATING_TITLE, useUpdating } from '@/lib/use-reach';
 
 interface Props {
@@ -29,15 +28,13 @@ interface Props {
   controls?: boolean;
   /** Changed by the page after it starts a run, to read the runs again. */
   reloadKey?: number;
-  byName: Map<string, ScryfallCard>;
-  onOpen: (card: ScryfallCard) => void;
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const one = (x: number | null) => (x === null ? '–' : x.toFixed(1));
 const box = 'flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4';
 
-export default function PlaytestForge({ listId, decks, byName, onOpen, controls = true, reloadKey = 0 }: Props) {
+export default function PlaytestForge({ listId, decks, controls = true, reloadKey = 0 }: Props) {
   const updating = useUpdating();
   const [state, setState] = useState<api.ForgeState | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -109,12 +106,12 @@ export default function PlaytestForge({ listId, decks, byName, onOpen, controls 
             </select></label>
         )}
       </section>
-      {shown?.stats && shown.played && <RunView listId={listId} run={shown} byName={byName} onOpen={onOpen} />}
+      {shown?.stats && shown.played && <RunView listId={listId} run={shown} />}
     </div>
   );
 }
 
-function RunView({ listId, run, byName, onOpen }: { listId: string; run: api.ForgeRun; byName: Map<string, ScryfallCard>; onOpen: (c: ScryfallCard) => void }) {
+function RunView({ listId, run }: { listId: string; run: api.ForgeRun }) {
   const name = (key: string | null) => run.decks.find((d) => d.key === key)?.name ?? '—';
   const stats = run.stats!;
   const played = run.played!;
@@ -172,7 +169,7 @@ function RunView({ listId, run, byName, onOpen }: { listId: string; run: api.For
         </section>
         <section className={`${box} min-w-0 flex-[1_1_20rem]`}>
           <h3 className="font-semibold">What {name(me.key)} cast most</h3>
-          <ol className="flex flex-col gap-1 text-sm">{me.topCast.slice(0, 8).map(([n, k]) => <li key={n} className="flex justify-between gap-3"><CardName name={n} card={byName.get(n)} onOpen={onOpen} className="truncate" /><span className="tabular-nums text-[var(--muted)]">{k}</span></li>)}</ol>
+          <ol className="flex flex-col gap-1 text-sm">{me.topCast.slice(0, 8).map(([n, k]) => <li key={n} className="flex justify-between gap-3"><CardLink name={n} className="truncate" /><span className="tabular-nums text-[var(--muted)]">{k}</span></li>)}</ol>
         </section>
       </div>
 
@@ -186,7 +183,7 @@ function RunView({ listId, run, byName, onOpen }: { listId: string; run: api.For
                 <span className={`min-w-0 flex-1 ${g.winner === me.key ? 'font-semibold text-[#7fd1a8]' : ''}`}>{g.draw ? 'A draw (time ran out)' : `${name(g.winner)} won`} <span className="font-normal text-[var(--muted)]">in round {g.rounds}</span></span>
                 <span className="text-xs text-[var(--muted)]">{name(g.first)} went first</span>
               </button>
-              {game === i && <GameView listId={listId} runId={run.id} n={i} decks={run.decks} byName={byName} onOpen={onOpen} />}
+              {game === i && <GameView listId={listId} runId={run.id} n={i} decks={run.decks} />}
             </li>
           ))}
         </ul>
@@ -195,7 +192,7 @@ function RunView({ listId, run, byName, onOpen }: { listId: string; run: api.For
   );
 }
 
-function GameView({ listId, runId, n, decks, byName, onOpen }: { listId: string; runId: string; n: number; decks: api.ForgeRun['decks']; byName: Map<string, ScryfallCard>; onOpen: (c: ScryfallCard) => void }) {
+function GameView({ listId, runId, n, decks }: { listId: string; runId: string; n: number; decks: api.ForgeRun['decks'] }) {
   const [g, setG] = useState<ForgeGame | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [all, setAll] = useState(false);
@@ -214,9 +211,9 @@ function GameView({ listId, runId, n, decks, byName, onOpen }: { listId: string;
           <li key={i} className="rounded-lg border border-[var(--border)] px-3 py-2">
             <span className="font-semibold">Round {t.round} · {name(t.who)}</span>
             {t.land && <span className="text-[var(--muted)]"> · land: {t.land}</span>}
-            {t.cast.length > 0 && <div>Cast {t.cast.map((c, k) => <span key={k}>{k ? ', ' : ''}<CardName name={c} card={byName.get(c)} onOpen={onOpen} /></span>)}</div>}
+            {t.cast.length > 0 && <div>Cast {t.cast.map((c, k) => <span key={k}>{k ? ', ' : ''}<CardLink name={c} /></span>)}</div>}
             {t.hits.length > 0 && <div className="text-[var(--muted)]">{Object.entries(t.hits.reduce<Record<string, number>>((m, h) => { m[h.to] = (m[h.to] ?? 0) + h.n; return m; }, {})).map(([to, k]) => `${name(to)} takes ${k}`).join(' · ')}</div>}
-            {t.died.map((d, k) => <div key={k} className="text-[#c3a6e6]">{d} leaves the battlefield</div>)}
+            {t.died.map((d, k) => <div key={k} className="text-[#c3a6e6]"><CardLink name={d} /> leaves the battlefield</div>)}
             {t.out.map((o) => <div key={o} className="text-[#ef8a74]">{name(o)} is out</div>)}
           </li>
         ))}

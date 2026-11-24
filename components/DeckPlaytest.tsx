@@ -24,6 +24,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { lastGoodStartKey } from './DeckGlance';
+import CardText from './CardText';
 import { C } from './PlanTab';
 import PlaytestForge from './PlaytestForge';
 import PlaytestGoals from './PlaytestGoals';
@@ -372,10 +373,10 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
               </span>
             </div>
             <section className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
-              {stale && <p className="rounded-xl border border-[#fab219]/50 bg-[#fab219]/10 px-3 py-2 text-sm"><b>Out of date.</b> {why} The numbers below are from {ago(run.at)}.</p>}
+              {stale && <p className="rounded-xl border border-[#fab219]/50 bg-[#fab219]/10 px-3 py-2 text-sm"><b>Out of date.</b> <CardText text={why} /> The numbers below are from {ago(run.at)}.</p>}
               {prev && run.report.goodStart !== null && prev.goodStart !== null && (
                 <p className="rounded-xl border border-[var(--border)] bg-[var(--background)]/40 px-3 py-2 text-sm">
-                  <span className="text-[var(--muted)]">Since the run before ({ago(prev.at)}){prevDiff && (prevDiff.added.length || prevDiff.removed.length) ? `: ${changedLine(prevDiff)}` : ', your goals or settings changed'}. </span>
+                  <span className="text-[var(--muted)]">Since the run before ({ago(prev.at)}){prevDiff && (prevDiff.added.length || prevDiff.removed.length) ? <>: <CardText text={changedLine(prevDiff)} /></> : ', your goals or settings changed'}. </span>
                   Good start <b className="tabular-nums">{pct(prev.goodStart)} → {pct(run.report.goodStart)}</b>{' '}
                   {(() => {
                     const pts = Math.round(run.report.goodStart * 100) - Math.round(prev.goodStart * 100);
@@ -386,7 +387,7 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
               )}
               {test.question === 'changes' && !prev && !stale && <p className="text-sm text-[var(--muted)]">This is the first run to measure against. Change the deck, come back, and run again: this space will say what changed and what it did.</p>}
               {a && <p className={`font-display text-[19px] font-bold leading-snug ${stale ? 'opacity-60' : ''}`}>{a.line}</p>}
-              {a?.miss && <p className="text-[15px] text-[var(--muted)]">{a.miss}</p>}
+              {a?.miss && <p className="text-[15px] text-[var(--muted)]"><CardText text={a.miss} /></p>}
               {a?.next && !stale && (
                 <div className="flex flex-wrap gap-2">
                   {(a.next === 'lands' || a.next === 'ramp') && <button type="button" className={C.btn} onClick={() => { setSettings({ ...settings, test: { question: 'lands' } }); setPlanOpen(true); }}>Test the land count</button>}
@@ -404,7 +405,7 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
       )}
       {test.question === 'swap' && <SwapResults ctx={ctx} tests={swaps} onStage={stage} />}
       {test.question === 'lands' && sweep && <LandsResult ctx={ctx} rows={sweep.rows} />}
-      {test.question === 'forge' && <PlaytestForge listId={listId} decks={state.decks ?? []} deckName={null} onOpen={onOpen} byName={byName} controls={false} reloadKey={forgeKey} />}
+      {test.question === 'forge' && <PlaytestForge listId={listId} decks={state.decks ?? []} deckName={null} controls={false} reloadKey={forgeKey} />}
 
       {/* ---------------- dig deeper ---------------- */}
       {test.question !== 'forge' && (
@@ -416,7 +417,7 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
                 className={`min-h-11 rounded-full border px-3.5 text-sm ${dig === id ? 'ring-id font-semibold' : 'border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]'}`}>{l}</button>
             ))}
           </nav>
-          {dig === 'cards' && (run.state === 'done' ? <Cards ctx={ctx} impact={run.impact} games={settings.games} /> : <p className="text-sm text-[var(--muted)]">Play the games first (How consistent is it?).</p>)}
+          {dig === 'cards' && (run.state === 'done' ? <Cards impact={run.impact} games={settings.games} /> : <p className="text-sm text-[var(--muted)]">Play the games first (How consistent is it?).</p>)}
           {dig === 'watch' && <Watch key={watchFilter ?? 'any'} ctx={ctx} initial={watchFilter ?? 'any'} autoplay={!!watchFilter} />}
           {dig === 'play' && <PlaytestTable cards={cards} commander={commander} />}
         </section>

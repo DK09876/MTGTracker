@@ -6,6 +6,7 @@
  * cards of one of those when the page asks. Server only.
  */
 
+import { cardById } from './cards';
 import { categories } from './categories';
 import { cardsInList, database, deckTags, getList, listLists, type List, type ListedCard } from './db';
 import { snapshotState, snapshots } from './deck-history';
@@ -69,18 +70,15 @@ export async function otherDeck(id: string, profile: string): Promise<{ name: st
   return { name: list.name, commander: list.commander, cards: main.map((c) => ({ card: c.card, quantity: c.quantity })), cardTags: tags.of };
 }
 
-/** This deck as a snapshot left it. Null when there is no such snapshot. */
-export function snapshotDeck(listId: string, snapId: string): { name: string; commander: ScryfallCard | null; cards: Array<{ card: ScryfallCard; quantity: number }> } | null {
+/** This deck as a snapshot left it. Null when there is no such snapshot. Cards come from the app's one lookup (lib/cards.ts). */
+export async function snapshotDeck(listId: string, snapId: string): Promise<{ name: string; commander: ScryfallCard | null; cards: Array<{ card: ScryfallCard; quantity: number }> } | null> {
   const state = snapshotState(listId, snapId);
   if (!state) return null;
   const name = (database().get('SELECT name FROM deck_snapshots WHERE id = ?', [snapId]) as { name: string } | null)?.name ?? 'Snapshot';
   const rows = state.cards.filter((r) => (r.board ?? 'main') === 'main');
   const ids = [...new Set([...rows.map((r) => String(r.cardId)), ...(state.commander.id ? [state.commander.id] : [])])];
   const byId = new Map<string, ScryfallCard>();
-  for (let i = 0; i < ids.length; i += 400) {
-    const chunk = ids.slice(i, i + 400);
-    for (const r of database().all(`SELECT id, data FROM cards WHERE id IN (${chunk.map(() => '?').join(',')})`, chunk) as Array<{ id: string; data: string }>) byId.set(r.id, JSON.parse(r.data) as ScryfallCard);
-  }
+  for (const [i, c] of (await Promise.all(ids.map((id) => cardById(id).catch(() => null)))).entries()) if (c) byId.set(ids[i], c);
   return {
     name,
     commander: state.commander.id ? byId.get(state.commander.id) ?? null : null,
