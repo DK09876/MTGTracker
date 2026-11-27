@@ -218,11 +218,19 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
       else if (test.question === 'changes' && test.snapshot === 'tune') {
         // The deck as it would be with the changes staged in Tune applied: cuts out by name, adds looked up.
         const t = await api.tune(listId);
-        const left = new Map(cards.map((c) => [c.card.name, c.quantity]));
-        for (const c of t.changes.cut) left.set(c.card.name, Math.max(0, (left.get(c.card.name) ?? 0) - c.quantity));
-        const kept = cards.filter((c) => (left.get(c.card.name) ?? 0) > 0).map((c) => ({ card: c.card, quantity: left.get(c.card.name)! }));
-        const adds = await Promise.all(t.changes.add.map(async (a) => { const st = await lookCard(a.card.name); return st.status === 'found' ? { card: st.card, quantity: a.quantity } : null; }));
-        const data: api.PlaytestDeck = { name: 'your changes in Tune', commander, cards: [...kept, ...adds.filter((x): x is NonNullable<typeof x> => !!x)], cardTags: state.cardTags };
+        // Copy by copy, in the deck's order: each card coming in takes the place of one going out, so both decks
+        // play the same shuffles card for card (a card in two printings is two rows, and both count).
+        const adds = (await Promise.all(t.changes.add.map(async (a) => { const st = await lookCard(a.card.name); return st.status === 'found' ? Array.from({ length: a.quantity }, () => st.card) : []; }))).flat();
+        const copies: Array<ScryfallCard | null> = cards.flatMap((c) => Array.from({ length: c.quantity }, () => c.card));
+        for (const cut of t.changes.cut) {
+          for (let n = cut.quantity, i = 0; n > 0 && i < copies.length; i++) {
+            if (copies[i]?.name !== cut.card.name) continue;
+            copies[i] = adds.shift() ?? null;
+            n -= 1;
+          }
+        }
+        const variant = [...copies.filter((c): c is ScryfallCard => !!c), ...adds].map((card) => ({ card, quantity: 1 }));
+        const data: api.PlaytestDeck = { name: 'your changes in Tune', commander, cards: variant, cardTags: state.cardTags };
         setCompared({ key: `${runKey}:snap:tune:${t.changes.add.length}:${t.changes.cut.length}`, result: await compareRun(ctx, [{ id: 'tune', label: 'With your changes in Tune', data }]) });
       } else if (test.question === 'changes') {
         const snap = await api.playtestSnapshot(listId, test.snapshot!);
