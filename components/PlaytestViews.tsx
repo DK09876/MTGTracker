@@ -286,11 +286,12 @@ export function DeckPick({ decks, picked, onChange, max = 3 }: { decks: api.Play
 }
 
 /** Step 1's choice of snapshot, for "did my changes help". */
-export function SnapshotPick({ snapshots, value, hasLastRun, onChange }: { snapshots: api.PlaytestState['snapshots']; value: string | null; hasLastRun: boolean; onChange: (id: string | null) => void }) {
+export function SnapshotPick({ snapshots, value, hasLastRun, onChange, tuneChanges }: { snapshots: api.PlaytestState['snapshots']; value: string | null; hasLastRun: boolean; onChange: (id: string | null) => void; tuneChanges?: { add: number; cut: number } | null }) {
   return (
     <label className="flex flex-wrap items-center gap-2 text-sm">Against
       <select className="min-h-11 min-w-0 max-w-full rounded-xl border border-[#4a443b] bg-[var(--background)] px-2" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
         <option value="">{hasLastRun ? 'the last run (what changed since)' : 'the last run (none yet: this run becomes it)'}</option>
+        {tuneChanges && tuneChanges.add + tuneChanges.cut > 0 && <option value="tune">your changes in Tune, not applied yet (+{tuneChanges.add} −{tuneChanges.cut})</option>}
         {snapshots?.map((s) => <option key={s.id} value={s.id}>a snapshot: {s.name} · {new Date(s.at).toLocaleDateString()}{s.auto ? ' (automatic)' : ''}</option>)}
       </select>
     </label>

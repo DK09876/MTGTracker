@@ -10,6 +10,8 @@ import Image from 'next/image';
 import { useState } from 'react';
 
 import type { ListedCard } from '@/lib/db';
+import { replaced, runJob } from './playtest-worker';
+import type { GoldfishSettings, HandVerdict, SimCard } from '@/lib/goldfish';
 import { imageOf, type ScryfallCard } from '@/lib/scryfall';
 
 
@@ -48,9 +50,23 @@ function shuffle<T>(xs: T[]): T[] {
   return a;
 }
 
-export default function PlaytestTable({ cards, commander }: { cards: ListedCard[]; commander: ScryfallCard | null }) {
+/** What the hand judge needs: the deck as the simulator sees it, the test's settings, and the deck's usual good-start rate. */
+export interface HandJudge { deck: SimCard[]; commander: SimCard | null; settings: GoldfishSettings; average: number | null }
+
+export default function PlaytestTable({ cards, commander, judge }: { cards: ListedCard[]; commander: ScryfallCard | null; judge?: HandJudge }) {
   const [game, setGame] = useState<Game | null>(null);
   const [showGraveyard, setShowGraveyard] = useState(false);
+  // "How good is this hand?": this seven played out a few hundred times against the deck's goals.
+  const [verdict, setVerdict] = useState<{ for: string; v: HandVerdict | 'running' | Error } | null>(null);
+  const handKey = game ? game.hand.map((c) => c.uid).join(',') : '';
+  const judgeHand = () => {
+    if (!judge || !game) return;
+    const key = handKey;
+    setVerdict({ for: key, v: 'running' });
+    runJob<HandVerdict>('hand', { kind: 'hand', deck: judge.deck, commander: judge.commander, settings: judge.settings, hand: game.hand.map((c) => c.card.name) })
+      .then((v) => setVerdict({ for: key, v })).catch((e) => { if (!replaced(e)) setVerdict({ for: key, v: e instanceof Error ? e : new Error('That didn’t work') }); });
+  };
+  const shownVerdict = verdict && verdict.for === handKey ? verdict.v : null;
 
   if (!game) {
     return (
@@ -102,12 +118,23 @@ export default function PlaytestTable({ cards, commander }: { cards: ListedCard[
         </span>
         <span className="ml-auto flex flex-wrap gap-2">
           {g.turn === 1 && !g.battlefield.length && g.toBottom === 0 && <button className={btn} onClick={mulligan}>Mulligan</button>}
+          {judge && g.turn === 1 && !g.battlefield.length && g.toBottom === 0 && <button className={btn} onClick={judgeHand} disabled={shownVerdict === 'running'}>{shownVerdict === 'running' ? 'Judging…' : 'How good is this hand?'}</button>}
           <button className={btn} onClick={draw} disabled={!g.library.length}>Draw</button>
           <button className="btn-go rounded-full px-3 py-1 text-sm font-semibold disabled:opacity-50" onClick={nextTurn} disabled={g.toBottom > 0}>Next turn</button>
           <button className={btn} onClick={() => { setGame(newGame(cards)); setShowGraveyard(false); }}>New game</button>
         </span>
       </div>
 
+      {shownVerdict && shownVerdict !== 'running' && (
+        shownVerdict instanceof Error ? <p role="alert" className="text-sm text-red-300">{shownVerdict.message}</p> : (
+          <p role="status" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm">
+            {shownVerdict.goodStart !== null
+              ? <>Kept, this hand is a good start in <b className="tabular-nums">{Math.round(shownVerdict.goodStart * 100)}%</b> of {shownVerdict.trials} games{judge?.average != null && <> (the deck&apos;s usual: {Math.round(judge.average * 100)}%)</>}. {judge?.average != null && (shownVerdict.goodStart >= judge.average + 0.1 ? <b className="text-[#7fd1a8]">A keep.</b> : shownVerdict.goodStart <= judge.average - 0.1 ? <b className="text-[#fab219]">Worse than a fresh seven on average: think about a mulligan.</b> : 'About average.')}</>
+              : <>Add a must goal to judge hands against it.</>}
+            {shownVerdict.commanderAverage !== null && <span className="text-[var(--muted)]"> The commander comes down on turn {shownVerdict.commanderAverage.toFixed(1)} on average from it.</span>}
+          </p>
+        )
+      )}
       {g.toBottom > 0 && (
         <p role="status" className="rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/10 px-4 py-2 text-sm">
           Mulligan {g.mulligans}: pick {g.toBottom} card{g.toBottom === 1 ? '' : 's'} from your hand to put on the bottom.

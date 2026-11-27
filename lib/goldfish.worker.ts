@@ -5,7 +5,7 @@
  * changes, more or fewer lands, one game to watch, and the best opening seven.
  */
 
-import { bestHand, optionsOf, playMany, playNth, report, type GoldfishSettings, type SimCard } from './goldfish';
+import { bestHand, judgeHand, optionsOf, playMany, playNth, report, type GoldfishSettings, type SimCard } from './goldfish';
 import { describeGoal } from './playtest-goals';
 import { cardImpact, compare, measures, withLands } from './playtest-stats';
 
@@ -17,7 +17,8 @@ export type GoldfishJob =
   | ({ kind: 'compare'; seed: number; settings: GoldfishSettings; commanderName: string | null; variants: Array<{ id: string; label: string } & Side> } & Side)
   | ({ kind: 'sweep'; seed: number; settings: GoldfishSettings; deltas: number[]; keep: string[] } & Side)
   | ({ kind: 'game'; seed: number; settings: GoldfishSettings; start: number; filter: WatchFilter } & Side)
-  | ({ kind: 'best'; seed: number; settings: GoldfishSettings } & Side);
+  | ({ kind: 'best'; seed: number; settings: GoldfishSettings } & Side)
+  | ({ kind: 'hand'; settings: GoldfishSettings; hand: string[] } & Side);
 
 function work(job: GoldfishJob): unknown {
   const s = job.settings;
@@ -61,6 +62,8 @@ function work(job: GoldfishJob): unknown {
     }
     case 'best':
       return bestHand(job.deck, job.commander, { seed: job.seed, settings: s });
+    case 'hand':
+      return judgeHand(job.deck, job.commander, job.hand, s);
   }
 }
 

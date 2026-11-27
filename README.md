@@ -391,16 +391,37 @@ and ACLs on a machine already serving something else.
 **Real games in Forge (optional).** A deck's Playtest tab can play it against
 the owner's other decks in [Forge](https://github.com/Card-Forge/forge)
 (open source, GPL-3.0), which the app runs as a separate program and never
-links. It needs Java 17 or newer and an unpacked Forge release:
+links. Forge needs Java 17 or newer and an unpacked Forge release, on one of
+two computers:
+
+- **A computer you keep on (the usual way).** The app on the Pi hands each
+  table to a runner on, say, your MacBook, over the tailnet, and shows which
+  one is playing. Set the same secret on both, then start the runner:
+
+  ```bash
+  # on the Pi: in the service's environment
+  MTG_FORGE_TOKEN=<a long random string>
+  # on the Mac (Forge unpacked in data/forge, Java from `brew install openjdk@21`)
+  MTG_URL=https://mtg.<tailnet>.ts.net MTG_FORGE_TOKEN=<the same string> \
+    npx jiti scripts/forge-runner.mts --name "DK's MacBook"
+  ```
+
+  It plays one table at a time; a four-deck table of 20 games takes about
+  eight minutes on an M-series Mac. Keep it running (a terminal, or a launchd
+  agent) and the tab says it's online.
+
+- **The Pi itself.** Unpack Forge into `data/forge` and install Java
+  (`sudo apt install openjdk-17-jre-headless`). Give Forge less memory with
+  `MTG_FORGE_MEMORY=2048m`; one-on-one and three-deck tables suit a Pi best,
+  and games are several times slower than on a Mac.
 
 ```bash
-sudo apt install openjdk-17-jre-headless
 mkdir -p data/forge && curl -L https://github.com/Card-Forge/forge/releases/download/forge-2.0.16/forge-installer-2.0.16.tar.bz2 | tar -xj -C data/forge
 ```
 
-`MTG_FORGE_DIR` and `MTG_JAVA` point elsewhere if needed. Forge takes up to
-4 GB while it plays and runs one table at a time; without it the rest of
-Playtest works and the tab says how to set it up.
+When Forge is on the app's own computer it plays there; otherwise the app
+waits for a runner. Without either, the rest of Playtest works and the tab
+says how to set it up.
 
 ## How a search is read
 

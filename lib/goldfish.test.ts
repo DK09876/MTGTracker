@@ -168,6 +168,18 @@ describe('the owner\'s settings', () => {
   });
 });
 
+describe('judging one hand', () => {
+  it('a hand with lands and early mana beats a hand of big spells', async () => {
+    const { judgeHand } = await import('./goldfish');
+    const deck = simDeck([{ card: forest, quantity: 36 }, { card: elves, quantity: 8 }, { card: bear, quantity: 40 }, { card: big, quantity: 15 }]);
+    const goals: Goal[] = [{ id: 'm', conds: [{ kind: 'mana', amount: 5 }], join: 'all', by: 5, weight: 'must' }];
+    const good = judgeHand(deck, null, ['Forest', 'Forest', 'Forest', 'Llanowar Elves', 'Llanowar Elves', 'Grizzly Bears', 'Grizzly Bears'], { goals, turns: 6 }, 200);
+    const bad = judgeHand(deck, null, ['Forest', 'Craterhoof Behemoth', 'Craterhoof Behemoth', 'Craterhoof Behemoth', 'Grizzly Bears', 'Grizzly Bears', 'Grizzly Bears'], { goals, turns: 6 }, 200);
+    expect(good.goodStart!).toBeGreaterThan(bad.goodStart! + 0.3);
+    expect([good.landsInHand, bad.landsInHand]).toEqual([3, 1]);
+  });
+});
+
 describe('what cards do', () => {
   const arcane = card('Arcane Signet', { type_line: 'Artifact', mana_cost: '{2}', cmc: 2, oracle_text: "{T}: Add one mana of any color in your commander's color identity." });
   const divination = card('Divination', { type_line: 'Sorcery', mana_cost: '{2}{U}', cmc: 3, oracle_text: 'Draw two cards.' });

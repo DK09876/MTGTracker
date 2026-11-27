@@ -14,7 +14,8 @@ export const UNRELEASED: UnreleasedItem[] = [
   { kind: 'new', date: '2026-11-24', title: 'Playtest is its own tab, built around a test plan', details: 'Pick what you want to find out, what counts as a good game and how the deck should play, then run it. Nothing plays until you do, and the last run stays with the deck.' },
   { kind: 'new', date: '2026-11-24', title: 'See if a change helped before and after you make it', details: 'Playtest says what changed since the last run and what it did to your goals. You can also test a swap or the land count on the same shuffles, or compare against an earlier version or your other decks.' },
   { kind: 'new', date: '2026-11-24', title: 'Goals that read as a sentence, and the numbers you choose', details: 'Write what a good game looks like, start from your Plan or ask ✦ for suggestions you accept or rethink. Results show your goals and only the numbers you pin.' },
-  { kind: 'new', date: '2026-11-24', title: 'Play real games against your other decks', details: 'Playtest can play your decks against each other with every card working, then show wins, knockouts, life by round and each game turn by turn. It runs in the background.' },
+  { kind: 'new', date: '2026-11-24', title: 'Play real games against your other decks', details: 'Playtest can play your decks against each other with every card working, then show wins, knockouts, life by round and each game turn by turn. It runs in the background, on a computer you keep on such as your Mac.' },
+  { kind: 'new', date: '2026-11-26', title: 'Test your changes in Tune, and judge an opening hand', details: 'In Playtest, Did my changes help? can play the deck with the changes waiting in Tune before you apply them. Play a hand has How good is this hand?, which plays that exact seven a few hundred times.' },
 ];
 
 /** Every version, newest first. Only cut by the owner's say-so. */

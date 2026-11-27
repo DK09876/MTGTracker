@@ -73,7 +73,7 @@ export default function PlaytestForge({ listId, decks, controls = true, reloadKe
           </>
         ) : !state.status.ready ? (
           <div className="flex flex-col gap-2 text-sm">
-            <p className="text-[#fab219]">Forge isn&apos;t set up on this server yet.</p>
+            <p className="text-[#fab219]">Real games need a computer running Forge.</p>
             <p className="text-[var(--muted)]">{state.status.why}</p>
             <p className="text-[var(--muted)]">Everything else on this tab works without it.</p>
           </div>

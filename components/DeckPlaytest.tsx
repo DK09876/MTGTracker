@@ -38,6 +38,7 @@ import {
 import { replaced, runJob } from './playtest-worker';
 import Tip from './Tip';
 import * as api from '@/lib/api';
+import { lookCard } from '@/lib/card-cache';
 import type { ListedCard } from '@/lib/db';
 import type { SavedRun } from '@/lib/deck-plan';
 import { DEFAULT_SETTINGS, QUESTIONS, simCard, type GoldfishReport, type GoldfishSettings as Settings, type TestPlan } from '@/lib/goldfish';
@@ -143,6 +144,14 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
     return () => clearInterval(t);
   }, [helpRunning, load]);
   const question = settings?.test.question ?? 'consistent';
+  // Did my changes help: Tune's staged changes are one of the things to measure against.
+  const [tuneCount, setTuneCount] = useState<{ add: number; cut: number } | null>(null);
+  useEffect(() => {
+    if (question !== 'changes') return;
+    let off = false;
+    api.tune(listId).then((t) => { if (!off) setTuneCount({ add: t.changes.add.reduce((n, a) => n + a.quantity, 0), cut: t.changes.cut.reduce((n, c) => n + c.quantity, 0) }); }).catch(() => {});
+    return () => { off = true; };
+  }, [question, listId]);
   useEffect(() => { if (question === 'forge' && !forge) void api.forgeState(listId).then(setForge).catch(() => {}); }, [question, forge, listId]);
 
   const [saveTimer, setSaveTimer] = useState<ReturnType<typeof setTimeout> | null>(null);
@@ -206,7 +215,16 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
     setBusy(true); setError(null);
     try {
       if (test.question === 'consistent' || (test.question === 'changes' && !test.snapshot)) await playConsistency();
-      else if (test.question === 'changes') {
+      else if (test.question === 'changes' && test.snapshot === 'tune') {
+        // The deck as it would be with the changes staged in Tune applied: cuts out by name, adds looked up.
+        const t = await api.tune(listId);
+        const left = new Map(cards.map((c) => [c.card.name, c.quantity]));
+        for (const c of t.changes.cut) left.set(c.card.name, Math.max(0, (left.get(c.card.name) ?? 0) - c.quantity));
+        const kept = cards.filter((c) => (left.get(c.card.name) ?? 0) > 0).map((c) => ({ card: c.card, quantity: left.get(c.card.name)! }));
+        const adds = await Promise.all(t.changes.add.map(async (a) => { const st = await lookCard(a.card.name); return st.status === 'found' ? { card: st.card, quantity: a.quantity } : null; }));
+        const data: api.PlaytestDeck = { name: 'your changes in Tune', commander, cards: [...kept, ...adds.filter((x): x is NonNullable<typeof x> => !!x)], cardTags: state.cardTags };
+        setCompared({ key: `${runKey}:snap:tune:${t.changes.add.length}:${t.changes.cut.length}`, result: await compareRun(ctx, [{ id: 'tune', label: 'With your changes in Tune', data }]) });
+      } else if (test.question === 'changes') {
         const snap = await api.playtestSnapshot(listId, test.snapshot!);
         setCompared({ key: `${runKey}:snap:${test.snapshot}`, result: await compareRun(ctx, [{ id: test.snapshot!, label: `As “${snap.name}”`, data: snap }]) });
       } else if (test.question === 'compare') {
@@ -238,7 +256,7 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
   const forgeReady = forge?.status.ready ?? true;
   const label = busy || run.state === 'running' ? 'Playing…'
     : test.question === 'consistent' ? (run.state === 'done' ? (stale ? 'Run again' : 'Play again') : `Play ${settings.games.toLocaleString()} games`)
-      : test.question === 'changes' ? (test.snapshot ? `Compare with “${snapshotName ?? 'the snapshot'}”` : `Play ${settings.games.toLocaleString()} games`)
+      : test.question === 'changes' ? (test.snapshot === 'tune' ? 'Test your changes in Tune' : test.snapshot ? `Compare with “${snapshotName ?? 'the snapshot'}”` : `Play ${settings.games.toLocaleString()} games`)
         : test.question === 'compare' ? (test.decks?.length ? `Compare with ${deckNames(test.decks).join(', ')}` : 'Compare')
           : test.question === 'swap' ? (test.out && test.into ? `Test −${test.out} +${test.into}` : 'Test the swap')
             : test.question === 'lands' ? `Try ${lands - 3} to ${lands + 3} lands`
@@ -286,6 +304,12 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
           <p className="text-[15px]"><span className="text-[var(--muted)]">Testing</span> <b>{q.label}</b> <span className="text-[var(--muted)]">· {usesGoals ? `${goalsLine} · ${summary(settings).split(' · ').slice(0, 2).join(' · ')}` : `${deckNames(test.decks).join(', ') || 'no decks picked'} · ${test.forgeGames ?? 10} games`}</span></p>
         ) : (
           <>
+            {!hasResult && (
+              <p className="rounded-xl border border-[#8cc0ee]/40 bg-[#0f1a22] px-3 py-2.5 text-sm">
+                <span className="text-[#8cc0ee]">Ready to go.</span> This plan is filled in from your deck&apos;s Plan: what to find out, what a good game looks like and how it plays.
+                {' '}Change any step, or <button type="button" className="font-semibold underline underline-offset-4" onClick={() => document.getElementById('playtest-run')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>go straight to Run</button>.
+              </p>
+            )}
             <Step n={1} title="What do you want to find out?">
               <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="What to find out">
                 {QUESTIONS.map((x) => {
@@ -298,14 +322,15 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
                   );
                 })}
               </div>
-              {test.question === 'changes' && <SnapshotPick snapshots={state.snapshots} value={test.snapshot ?? null} hasLastRun={run.state === 'done'} onChange={(snapshot) => setTest({ snapshot })} />}
+              {test.question === 'changes' && <SnapshotPick snapshots={state.snapshots} value={test.snapshot ?? null} hasLastRun={run.state === 'done'} tuneChanges={tuneCount} onChange={(snapshot) => setTest({ snapshot })} />}
               {test.question === 'compare' && <DeckPick decks={state.decks} picked={test.decks ?? []} onChange={(decks) => setTest({ decks })} />}
               {test.question === 'swap' && <SwapPick ctx={ctx} out={test.out ?? ''} into={test.into ?? ''} onChange={(v) => setTest(v)} />}
               {test.question === 'lands' && <p className="text-sm text-[var(--muted)]">This deck runs {lands} lands. The test plays {lands - 3} to {lands + 3}, the same size each time.</p>}
               {test.question === 'forge' && (
                 forge && !forge.status.ready
-                  ? <p className="text-sm"><span className="text-[#fab219]">Forge isn&apos;t set up on this server yet.</span> <span className="text-[var(--muted)]">{forge.status.why}</span></p>
+                  ? <p className="rounded-xl border border-[#fab219]/50 bg-[#fab219]/10 px-3 py-2 text-sm"><b>Real games need a computer running Forge.</b> <span className="text-[var(--muted)]">{forge.status.why}</span></p>
                   : <div className="flex flex-col gap-2">
+                    {forge?.status.where === 'runner' && forge.status.runner && <p className="text-sm text-[var(--muted)]"><span className="text-[#7fd1a8]">●</span> Forge plays on <b className="text-[var(--foreground)]">{forge.status.runner.name}</b>, online now.</p>}
                     <DeckPick decks={state.decks} picked={test.decks ?? []} onChange={(decks) => setTest({ decks })} />
                     <label className="flex flex-wrap items-center gap-2 text-sm">Play
                       <select className="min-h-11 rounded-xl border border-[#4a443b] bg-[var(--background)] px-2" value={test.forgeGames ?? 10} onChange={(e) => setTest({ forgeGames: Number(e.target.value) })}>{[4, 10, 20, 50].map((n) => <option key={n} value={n}>{n} games</option>)}</select></label>
@@ -341,7 +366,7 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
             )}
 
             <Step n={usesGoals ? 4 : 3} title="Run it">
-              <div className="flex flex-wrap items-center gap-3">
+              <div id="playtest-run" className="flex flex-wrap items-center gap-3">
                 {runButton()}
                 <span className="text-[13px] text-[var(--muted)]">{blocked ?? estimate}</span>
               </div>
@@ -366,7 +391,7 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
           <>
             <div className="sticky top-[calc(env(safe-area-inset-top)+4rem)] z-10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/95 px-4 py-2.5 shadow-lg backdrop-blur" data-playtest-bar>
               {a && <span className="flex items-center gap-1.5 font-semibold" style={{ color: stale ? 'var(--muted)' : statusStyle.color }}><span aria-hidden>{statusStyle.icon}</span>{STATUS_WORD[a.status]}</span>}
-              {report?.goodStart !== null && report?.goodStart !== undefined && <span className="text-sm">Good start <b className="tabular-nums">{pct(report.goodStart)}</b></span>}
+              {report?.goodStart !== null && report?.goodStart !== undefined && <span className="flex items-center gap-1 text-sm">Good start <b className="tabular-nums">{pct(report.goodStart)}</b><Tip label="What a good start is">A game where every goal marked must was met, and nothing you said to avoid happened. It is the deck doing what you want, on time.</Tip></span>}
               <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]" role="status">
                 {stale ? <span className="font-semibold text-[#fab219]">Out of date</span> : <span>Played {ago(run.at)} · {(run.ms / 1000).toFixed(1)} s</span>}
                 {runButton(false)}
@@ -401,7 +426,7 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
         ) : run.state === 'failed' ? <p role="alert" className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-6 text-center text-sm text-red-300">{run.error}</p> : null
       )}
       {(test.question === 'compare' || (test.question === 'changes' && test.snapshot)) && compared && hasResult && (
-        <CompareResults result={compared.result} title={test.question === 'changes' ? (label) => `This deck now against it ${label.toLowerCase()}` : undefined} />
+        <CompareResults result={compared.result} title={test.question === 'changes' ? (label) => (label.startsWith('With your changes') ? `${label}, against the deck as it is` : `This deck now against it ${label.toLowerCase()}`) : undefined} />
       )}
       {test.question === 'swap' && <SwapResults ctx={ctx} tests={swaps} onStage={stage} />}
       {test.question === 'lands' && sweep && <LandsResult ctx={ctx} rows={sweep.rows} />}
@@ -419,7 +444,7 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
           </nav>
           {dig === 'cards' && (run.state === 'done' ? <Cards impact={run.impact} games={settings.games} /> : <p className="text-sm text-[var(--muted)]">Play the games first (How consistent is it?).</p>)}
           {dig === 'watch' && <Watch key={watchFilter ?? 'any'} ctx={ctx} initial={watchFilter ?? 'any'} autoplay={!!watchFilter} />}
-          {dig === 'play' && <PlaytestTable cards={cards} commander={commander} />}
+          {dig === 'play' && <PlaytestTable cards={cards} commander={commander} judge={{ deck, commander: cmd, settings, average: run.state === 'done' ? run.report.goodStart : null }} />}
         </section>
       )}
       {usesGoals && (

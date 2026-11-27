@@ -134,7 +134,7 @@ export interface TestPlan {
 }
 export const QUESTIONS: Array<{ id: Question; label: string; what: string }> = [
   { id: 'consistent', label: 'How consistent is it?', what: 'How often it does what you want, and by when.' },
-  { id: 'changes', label: 'Did my changes help?', what: 'This deck now against the last run, or a saved snapshot of it.' },
+  { id: 'changes', label: 'Did my changes help?', what: 'This deck now against the last run, a saved snapshot, or the changes waiting in Tune.' },
   { id: 'compare', label: 'How does it compare with my other decks?', what: 'The same goals, played by up to three of your decks.' },
   { id: 'swap', label: 'Should I swap a card?', what: 'One card out, one in, on the same shuffles.' },
   { id: 'lands', label: 'How many lands should it run?', what: 'Three lands fewer to three more, side by side.' },
@@ -803,6 +803,27 @@ export function bestHand(deck: SimCard[], commander: SimCard | null, opts: { bea
     spentBy4: logs.reduce((n, l) => n + l.spent.slice(0, 4).reduce((a, b) => a + b, 0), 0) / logs.length,
     goals: goals.map((goal, i) => ({ goal, share: logs.filter((l) => l.goals[i] !== null).length / logs.length })),
     goodStart: anyGood ? logs.filter((l) => l.good === true).length / logs.length : null,
+  };
+}
+
+/** How one opening seven plays: games kept from exactly this hand, against the owner's goals. */
+export interface HandVerdict { trials: number; goodStart: number | null; goals: Array<{ id: string; share: number }>; commanderAverage: number | null; landsInHand: number }
+
+export function judgeHand(deck: SimCard[], commander: SimCard | null, hand: string[], settings: Partial<GoldfishSettings>, trials = 400, seed = 11): HandVerdict {
+  // The hand's cards, one copy each from the deck as named.
+  const pool = [...deck];
+  const cards: SimCard[] = [];
+  for (const n of hand) { const i = pool.findIndex((c) => c.name === n); if (i >= 0) cards.push(pool.splice(i, 1)[0]); }
+  const opts = { ...optionsOf(settings), mulligan: false, table: settings.table ?? NO_TABLE, hand: cards };
+  const logs: GameLog[] = [];
+  for (let t = 0; t < trials; t++) logs.push(playGame(deck, commander, rng(gameSeed(seed, t)), { ...opts, tableRand: rng(gameSeed(seed, t, 1)) }));
+  const goals = settings.goals ?? [];
+  const cmd = logs.map((l) => l.commanderTurn).filter((x): x is number => x !== null);
+  return {
+    trials, goodStart: goals.some((g) => g.weight === 'must') ? logs.filter((l) => l.good === true).length / trials : null,
+    goals: goals.map((g, i) => ({ id: g.id, share: logs.filter((l) => l.goals[i] !== null).length / trials })),
+    commanderAverage: cmd.length ? cmd.reduce((a, b) => a + b, 0) / cmd.length : null,
+    landsInHand: cards.filter((c) => c.kind === 'land').length,
   };
 }
 
