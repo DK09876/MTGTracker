@@ -319,7 +319,7 @@ export default function DeckPlaytest({ listId, commander, cards, extras = [], on
                 <>
                   <PlaytestGoals goals={settings.goals} commander={commanderName} shares={stale ? {} : shares} tagNames={state.tagNames} deckNames={[...new Set(cards.map((c) => c.card.name))].sort()}
                     planGoals={state.planGoals ?? []} onChange={(goals) => setSettings({ ...settings, goals })} />
-                  <PlaytestHelp listId={listId} help={state.help} job={state.helpJob} lastRun={() => !report ? '' : [
+                  <PlaytestHelp listId={listId} deckNames={[...new Set(cards.map((c) => c.card.name))]} help={state.help} job={state.helpJob} lastRun={() => !report ? '' : [
                     `Good start: ${report.goodStart === null ? 'no must goals' : pct(report.goodStart)}.`, ...report.goals.map((g) => `- ${g.goal.weight}: ${describe(g.goal)}: ${pct(g.share)}`),
                     `Commander out on average turn ${report.commanderAverage?.toFixed(1) ?? 'never'}. Missed a land drop by turn 4: ${pct(report.missedLandBy[4])}. Screw ${pct(report.screw)}, flood ${pct(report.flood)}.`,
                     report.stuck.length ? `Stuck in hand: ${report.stuck.slice(0, 5).map((s) => `${s.name} ${pct(s.share)}`).join(', ')}.` : '',

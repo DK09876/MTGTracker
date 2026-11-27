@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import CardText from './CardText';
+import { useCardCheck } from './CardChoice';
 import { C } from './PlanTab';
 import Tip from './Tip';
 import * as api from '@/lib/api';
@@ -20,6 +21,8 @@ import type { HelpView } from '@/lib/playtest-help';
 import { UPDATING_TITLE, useUpdating } from '@/lib/use-reach';
 
 interface Props {
+  /** The deck's card names: the card check reads typed words against them first. */
+  deckNames?: string[];
   listId: string;
   help: HelpView | undefined;
   job: Job | null | undefined;
@@ -30,7 +33,10 @@ interface Props {
 
 const cents = (usd: number) => (usd < 0.01 ? 'under 1¢' : `about ${Math.round(usd * 100)}¢`);
 
-export default function PlaytestHelp({ listId, help, job, lastRun, onState }: Props) {
+export default function PlaytestHelp({ listId, help, job, lastRun, onState, deckNames = [] }: Props) {
+  // Only cards the owner meant reach the AI: what they type is checked first (AGENTS.md, CardChoice).
+  const cardCheck = useCardCheck();
+  const checked = async (text: string) => (text.trim() ? cardCheck.check(text, { known: deckNames }) : '');
   const updating = useUpdating();
   const [message, setMessage] = useState('');
   const [reasons, setReasons] = useState<Record<string, string>>({});
@@ -49,7 +55,7 @@ export default function PlaytestHelp({ listId, help, job, lastRun, onState }: Pr
   const open = run?.suggestions.filter((s) => s.state === 'open') ?? [];
   const asks = run?.suggestions.filter((s) => s.state === 'rethink' || s.state === 'no') ?? [];
   const cost = help ? cents(help.cost.usd) : '';
-  const send = () => act({ action: 'suggest', lastRun: lastRun(), message });
+  const send = async () => { const m = await checked(message); if (m === null) return; await act({ action: 'suggest', lastRun: lastRun(), message: m }); };
 
   if (!run && !running) {
     return (
@@ -95,7 +101,7 @@ export default function PlaytestHelp({ listId, help, job, lastRun, onState }: Pr
                       <button type="button" className={C.btn} disabled={busy} onClick={() => act({ action: 'accept', key: s.key })}>Accept</button>
                       <button type="button" className={`${C.btn} ${s.state === 'rethink' ? 'border-[#fab219] text-[#fab219]' : ''}`} disabled={busy} aria-pressed={s.state === 'rethink'}
                         onClick={() => (s.state === 'rethink' ? act({ action: 'undo', key: s.key }) : setReasons((r) => ({ ...r, [s.key]: r[s.key] ?? '' })))}>Rethink</button>
-                      <button type="button" className={C.btn} disabled={busy} onClick={() => act({ action: 'no', key: s.key, reason: reasons[s.key] })}>Not for me</button>
+                      <button type="button" className={C.btn} disabled={busy} onClick={async () => { const r = await checked(reasons[s.key] ?? ''); if (r !== null) await act({ action: 'no', key: s.key, reason: r }); }}>Not for me</button>
                     </>
                   ) : (
                     <span className="flex items-center gap-2 text-[13px]">
@@ -109,7 +115,7 @@ export default function PlaytestHelp({ listId, help, job, lastRun, onState }: Pr
                 <div className="flex flex-wrap items-center gap-2">
                   <input className={`${C.input} min-w-0 flex-[1_1_16rem]`} placeholder="Why? For example: count copied spells too, and make it turn 7" value={reason}
                     onChange={(e) => setReasons((r) => ({ ...r, [s.key]: e.target.value }))} aria-label={`Your reason for ${withoutMarks(s.text)}`} />
-                  <button type="button" className={C.btn} disabled={busy || !reason.trim()} onClick={() => act({ action: 'rethink', key: s.key, reason })}>Save reason</button>
+                  <button type="button" className={C.btn} disabled={busy || !reason.trim()} onClick={async () => { const r = await checked(reason); if (r) await act({ action: 'rethink', key: s.key, reason: r }); }}>Save reason</button>
                 </div>
               )}
             </li>
@@ -127,6 +133,7 @@ export default function PlaytestHelp({ listId, help, job, lastRun, onState }: Pr
           <button type="button" className={C.aiBtn} disabled={busy || running || updating || (!message.trim() && !asks.length && !!open.length)} title={updating ? UPDATING_TITLE : undefined} onClick={send}>✦ Send · {cost}</button>
           <Tip label="About the price">{help?.cost.measured ? 'From what this step has cost on this deck lately.' : 'A guess until it has run a few times; the header shows today’s AI spending as it happens.'}</Tip>
         </div>
+        {cardCheck.panel}
         {error && <p role="alert" className="text-[13px] text-red-300">{error}</p>}
         {help && help.notForMe.length > 0 && (
           <details className="text-[13px]">
