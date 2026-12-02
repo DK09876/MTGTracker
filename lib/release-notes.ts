@@ -12,6 +12,8 @@ import type { Release, UnreleasedItem } from './releases';
  */
 export const UNRELEASED: UnreleasedItem[] = [
   { kind: 'fix', date: '2026-11-26', title: 'Tokens & extras lists only what your cards make', details: 'A card that only reacts to tokens, like [[Tchotchke Elemental]], or only has a word like disguise in its name, like [[Chameleon, Master of Disguise]], no longer adds a token or a face-down card to the list.' },
+  { kind: 'new', date: '2026-12-01', title: 'Start a deck from a Commander precon', details: 'New deck has a From a precon choice: find any of Wizards\' Commander precons by name, set or commander, see its cards and how many you already have, and make the deck with the precon\'s own printings. A precon with a Collector\'s Edition lets you pick that edition.' },
+  { kind: 'new', date: '2026-12-01', title: 'Log a precon you opened in one step', details: 'Tick I have this precon when you make a deck from one, and its cards go into your collection too, held by the new deck. The deck shows which precon it came from under its name.' },
 ];
 
 /** Every version, newest first. Only cut by the owner's say-so. */

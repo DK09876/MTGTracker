@@ -39,6 +39,7 @@ import type { WinGuess } from './wincons';
 import type { Finish } from './scryfall';
 import type { DeckTags, Tag, TagKind } from './tags';
 import type { CardDataStatus } from './card-store';
+import type { DeckPrecon, PreconSummary } from './precons';
 import type { CutReview } from './cut-review-shared';
 import type { GoldfishSettings } from './goldfish';
 import type { CutSettings } from './cut-rules';
@@ -251,6 +252,31 @@ export const createDeck = (name: string, commander: CommanderOption | null, deck
     }),
   }).then(json<{ list: List; imported?: ImportSummary; link?: LinkReport | null }>).finally(jobsChanged);
 
+// --- precons: start a deck from one of Wizards' (lib/precons.ts) ------------------
+
+export type { DeckPrecon, PreconSummary };
+
+export interface PreconPreview {
+  precon: { id: string; name: string; setName: string; releaseDate: string; collector: boolean };
+  commanders: Array<{ card: ScryfallCard; count: number }>;
+  cards: Array<{ card: ScryfallCard; count: number }>;
+  /** How many of its cards the profile has, of `total`. */
+  have: number;
+  total: number;
+}
+
+export const fetchPrecons = () => get<{ precons: PreconSummary[]; loading: boolean }>('precons');
+export const peekPrecons = () => peek<{ precons: PreconSummary[]; loading: boolean }>('precons');
+export const fetchPrecon = (id: string) => get<PreconPreview>(`precons/${encodeURIComponent(id)}`);
+
+/** A deck from a precon; `have` also adds its cards to the collection, held by the deck. */
+export const createDeckFromPrecon = (id: string, name: string, have: boolean) =>
+  fetch(url('lists'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, kind: 'deck', precon: { id, have } }),
+  }).then(json<{ list: List; imported: ImportSummary; precon: { added: number } }>).finally(jobsChanged);
+
 /** Set a deck's commander; `fromList` takes a card already in the deck out of the 99. */
 export const setCommander = (listId: string, commanderId: string | null, fromList = false) =>
   fetch(url(`lists/${listId}`), {
@@ -326,7 +352,7 @@ export const placeDeck = (listId: string, folderId: string | null) =>
 export const deleteList = (id: string) =>
   fetch(url(`lists/${id}`), { method: 'DELETE' }).then(json<{ ok: true }>);
 
-export type ListPage = { list: List; cards: ListedCard[]; public?: boolean; planConfirmed?: boolean; planProgress?: { done: number; total: number } | null; sections?: DeckSection[]; slotQuestions?: SlotQuestion[] };
+export type ListPage = { list: List; cards: ListedCard[]; public?: boolean; planConfirmed?: boolean; planProgress?: { done: number; total: number } | null; sections?: DeckSection[]; slotQuestions?: SlotQuestion[]; precon?: DeckPrecon | null };
 export const fetchList = async (id: string) => {
   const before = peek<ListPage>(paths.list(id));
   const now = await get<ListPage>(paths.list(id));

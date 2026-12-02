@@ -150,9 +150,14 @@ function table(): Database {
     // a few MB for every card in Magic.
     cardsDb.run('CREATE TABLE IF NOT EXISTS oracle_tag_names (id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE, parents TEXT NOT NULL)');
     cardsDb.run('CREATE TABLE IF NOT EXISTS oracle_card_tags (oracleId TEXT PRIMARY KEY, tags TEXT NOT NULL)');
+    // Wizards' Commander precons, each downloaded once (precons.ts).
+    cardsDb.run('CREATE TABLE IF NOT EXISTS precons (id TEXT PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL, setName TEXT NOT NULL, releaseDate TEXT NOT NULL, data TEXT NOT NULL)');
   }
   return cardsDb;
 }
+
+/** The copy's own database, for modules that keep their downloadable data beside it (precons.ts). */
+export const cardStore = (): Database => table();
 
 /** Keep every tag on every card from Scryfall's file, replacing what was there. Exported for tests. */
 export function saveTags(file: TagFile, d: Database = table()): { tags: number; cards: number } {
@@ -436,6 +441,10 @@ export async function refreshCardData(progress: (detail: string, done?: number, 
       for (const card of cards) storeCard(card);
       prices += cards.length;
     }
+
+    // Precons new since last week. Their own failure is logged there and leaves the cards refreshed.
+    progress('Looking for new precons');
+    await import('./precons').then((m) => m.refreshPrecons(progress)).catch(() => {});
 
     const stats = { tagged: [...roles.keys()].length, prices };
     setSetting('cards.refreshStats', JSON.stringify(stats));

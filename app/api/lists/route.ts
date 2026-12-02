@@ -2,11 +2,13 @@
  * One profile's lists and decks: read them, or make one. `?profile=` required.
  *
  *   GET  ?kind=deck|list
- *   POST {name, kind?, commanderId?, decklist?, linked?}
+ *   POST {name, kind?, commanderId?, decklist?, linked?, precon?: {id, have?}}
  *
  * A deck can be made from a pasted decklist in one go; the answer then says
  * what was imported and which lines could not be found. `linked` is Mythic
  * Tools' collection-linked list: the deck then holds the copies it names.
+ * `precon` makes the deck from one of Wizards' precons (lib/precons.ts), with
+ * its printings; `have` also adds its cards to the collection, held by the deck.
  */
 
 import { NextResponse } from 'next/server';
@@ -17,6 +19,7 @@ import { createList, getList, listLists, renameList, type ListKind } from '@/lib
 import { deckText, DeckLinkError } from '@/lib/deck-links';
 import { importInto } from '@/lib/import-into';
 import { linkMythic, markListProxies, mythicDeckText } from '@/lib/mythic';
+import { addPreconCopies, baseName, precon as preconById, preconDecklist, rememberPrecon } from '@/lib/precons';
 import { requireProfile } from '@/lib/profile-route';
 import { startJob } from '@/lib/jobs';
 import { warmRoles } from '@/lib/role-warmup';
@@ -43,7 +46,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const who = requireProfile(request);
   if (who instanceof NextResponse) return who;
-  let body: { name?: string; note?: string; kind?: string; commanderId?: string; commanderOracleId?: string; decklist?: string; linked?: string; starter?: boolean; ownedFirst?: boolean };
+  let body: { name?: string; note?: string; kind?: string; commanderId?: string; commanderOracleId?: string; decklist?: string; linked?: string; starter?: boolean; ownedFirst?: boolean; precon?: { id?: string; have?: boolean } };
   try {
     body = await request.json();
   } catch {
@@ -51,6 +54,7 @@ export async function POST(request: Request) {
   }
 
   const kind = kindOf(body.kind) ?? 'list';
+  if (kind === 'deck' && body.precon?.id) return fromPrecon(who.profile, body.precon.id, (body.name ?? '').trim(), !!body.precon.have);
   // A link in the deck box brings the deck - and its name - from Archidekt.
   let linked: Awaited<ReturnType<typeof deckText>> | null = null;
   try {
@@ -94,5 +98,23 @@ export async function POST(request: Request) {
     if (error instanceof ScryfallError) return NextResponse.json({ error: error.message }, { status: 502 });
     console.error('[lists] create failed', error);
     return NextResponse.json({ error: 'Could not create that list' }, { status: 500 });
+  }
+}
+
+/** A deck made from a precon: its list, printings and finishes, and with `have`, its copies in the collection. */
+async function fromPrecon(profile: string, id: string, name: string, have: boolean) {
+  const p = preconById(id);
+  if (!p) return NextResponse.json({ error: 'That precon is not in the app' }, { status: 404 });
+  try {
+    const list = createList(profile, name || baseName(p.name), '', { kind: 'deck' });
+    const imported = await importInto(list, preconDecklist(p), profile);
+    rememberPrecon(list.id, p);
+    const added = have ? await addPreconCopies(list, profile, p) : 0;
+    warmRoles(getList(list.id, profile) ?? list, profile);
+    return NextResponse.json({ list: getList(list.id, profile), imported, precon: { added } });
+  } catch (error) {
+    if (error instanceof ScryfallError) return NextResponse.json({ error: error.message }, { status: 502 });
+    console.error('[lists] precon deck failed', error);
+    return NextResponse.json({ error: 'Could not make a deck from that precon' }, { status: 500 });
   }
 }

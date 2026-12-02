@@ -152,12 +152,15 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
 
   // Whether others can see this deck on the owner's profile; private until made public.
   const [shown, setShown] = useState(!!seen?.public);
+  // The precon the deck was made from, if it was.
+  const [precon, setPrecon] = useState<api.DeckPrecon | null>(seen?.precon ?? null);
   const load = useCallback(async () => {
     const data = await api.fetchList(id);
     setList(data.list);
     setCards(data.cards);
     setDraftName(data.list.name);
     setShown(!!data.public);
+    setPrecon(data.precon ?? null);
     setPlanConfirmed(data.planConfirmed !== false);
     if (data.sections?.length) setSections(data.sections);
     setQuestions(data.slotQuestions ?? []);
@@ -225,6 +228,7 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
         setCards(data.cards);
         setDraftName(data.list.name);
         setShown(!!data.public);
+        setPrecon(data.precon ?? null);
         setPlanConfirmed(data.planConfirmed !== false);
         if (data.sections?.length) setSections(data.sections);
         setQuestions(data.slotQuestions ?? []);
@@ -446,6 +450,11 @@ export default function ListPage({ params }: { params: Promise<{ id: string }> }
               {unique !== copies && <span className="rounded-full bg-white/5 px-2.5 py-1 font-semibold text-[var(--muted)]">{unique} unique</span>}
               {sectionCounts.map((x) => <span key={x.id} className="rounded-full bg-white/5 px-2.5 py-1 font-semibold text-[var(--muted)]">{x.n} in {x.name}</span>)}
               {deck && shown && <span className="rounded-full bg-white/5 px-2.5 py-1 font-semibold text-[var(--muted)]">Public</span>}
+              {deck && precon && (
+                <span title={`${precon.setName}, ${precon.releaseDate.slice(0, 4)}`} className="rounded-full bg-white/5 px-2.5 py-1 font-semibold text-[var(--muted)]">
+                  From the {precon.name} precon{precon.collector ? ' (Collector’s Edition)' : ''}
+                </span>
+              )}
             </p>
           </div>
 

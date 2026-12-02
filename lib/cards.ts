@@ -108,6 +108,33 @@ export async function cardById(id: string): Promise<ScryfallCard | null> {
   }
 }
 
+/** The stored copies of these printings, by Scryfall id: no network, for code that must not wait. */
+export function storedCardsById(ids: string[]): Map<string, ScryfallCard> {
+  const out = new Map<string, ScryfallCard>();
+  const want = [...new Set(ids.filter(Boolean))];
+  for (let i = 0; i < want.length; i += 500) {
+    const part = want.slice(i, i + 500);
+    const rows = database().all(`SELECT id, data FROM cards WHERE id IN (${part.map(() => '?').join(',')})`, part) as Array<{ id: string; data: string }>;
+    for (const r of rows) out.set(r.id, JSON.parse(r.data) as ScryfallCard);
+  }
+  return out;
+}
+
+/**
+ * Cards by Scryfall id, many at once: the stored copies, then Scryfall for the rest (stored, as `cardById`). Ids
+ * Scryfall doesn't know are left out.
+ */
+export async function cardsById(ids: string[]): Promise<Map<string, ScryfallCard>> {
+  const want = [...new Set(ids.filter(Boolean))];
+  const out = storedCardsById(want);
+  const rest = want.filter((id) => !out.has(id));
+  if (rest.length) {
+    const { cards } = await collection(rest.map((id) => ({ id })));
+    for (const c of cards) { storeCard(c); out.set(c.id, c); }
+  }
+  return out;
+}
+
 /**
  * Which of these names (a card's related parts) are token, emblem or reminder cards rather than cards to play: from
  * the weekly copy, so a deck's extras show Morph or Cyberman and leave out Tower Winder. Names it can't place are
