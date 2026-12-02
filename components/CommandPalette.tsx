@@ -127,6 +127,7 @@ export default function CommandPalette() {
     const pages = PAGES.map(([href, label, words]): Item => ({ id: `p:${href}`, group: 'Go to', label, words, run: () => go(href) }));
     const actions: Item[] = [
       { id: 'a:new-deck', group: 'Actions', label: 'New deck', words: 'create build import', run: () => go('/decks?new') },
+      { id: 'a:new-precon', group: 'Actions', label: 'New deck from a precon', words: 'create precon preconstructed wizards box', run: () => go('/decks?new=precon') },
     ];
     if (!q) return [...decks.filter((d) => d.group === 'Decks').slice(0, 5), ...actions, ...pages];
     const found = [...decks, ...actions, ...pages]

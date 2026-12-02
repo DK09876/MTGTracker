@@ -10,6 +10,7 @@ import type { ScryfallCard } from '@/lib/scryfall';
 import { forgetHistory, recorded } from '@/lib/deck-history';
 import { cardsInList, deleteList, getList, promoteToCommander, renameList, setCommander, slotQuestions } from '@/lib/db';
 import { planConfirmed, planProgress } from '@/lib/deck-plan';
+import { deckPrecon } from '@/lib/precons';
 import { requireList } from '@/lib/profile-route';
 import { isPublic, setPublic } from '@/lib/profile-style';
 import { type Finish, getCard, ScryfallError } from '@/lib/scryfall';
@@ -46,6 +47,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       list: owned.list, cards: cardsInList(id).map(lean), public: isPublic(id), planConfirmed: planConfirmed(id), planProgress: deck ? planProgress(id) : null,
       // A deck's sections beyond Main, and what to ask about its second commander or companion.
       sections: deck ? sectionsOf(id) : [], slotQuestions: deck ? slotQuestions(id) : [],
+      // The precon it was made from, if it was.
+      precon: deck ? deckPrecon(id) : null,
     });
   } catch (error) {
     console.error('[list] read failed', error);

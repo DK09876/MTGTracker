@@ -18,6 +18,7 @@ import ImportResult from '@/components/ImportResult';
 import ManaCost, { IdentitySymbols } from '@/components/ManaCost';
 import MoreMenu from '@/components/MoreMenu';
 import PasteFormats from '@/components/PasteFormats';
+import PreconPicker from '@/components/PreconPicker';
 import StickyBar from '@/components/StickyBar';
 import * as api from '@/lib/api';
 import type { Ownership } from '@/lib/collection';
@@ -96,11 +97,15 @@ export default function DecksPage() {
   useEffect(() => { api.deckSummaries().then((r) => setOwned(r.decks)).catch(() => {}); }, []);
 
   const [creating, setCreating] = useState(false);
-  // "/decks?new" (the ⌘K palette's New deck) opens the form.
+  // A new deck from scratch (a commander, a list or a link) or from one of Wizards' precons.
+  const [from, setFrom] = useState<'scratch' | 'precon'>('scratch');
+  // "/decks?new" (the ⌘K palette's New deck) opens the form; "?new=precon" opens it on From a precon.
   useEffect(() => {
     const fromLink = () => {
-      if (!new URLSearchParams(window.location.search).has('new')) return;
+      const asked = new URLSearchParams(window.location.search).get('new');
+      if (asked === null) return;
       window.history.replaceState(null, '', window.location.pathname);
+      setFrom(asked === 'precon' ? 'precon' : 'scratch');
       setCreating(true);
     };
     fromLink();
@@ -113,7 +118,7 @@ export default function DecksPage() {
   const [starter, setStarter] = useState(true);
   const [ownedFirst, setOwnedFirst] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [imported, setImported] = useState<{ id: string; result: ImportSummary } | null>(null);
+  const [imported, setImported] = useState<{ id: string; result: ImportSummary; added?: number; foil?: boolean } | null>(null);
   const [view, setView] = useState<View>(() => (typeof window === 'undefined' ? DEFAULT_VIEW : loadView()));
   const [query, setQuery] = useState('');
   const changeView = (patch: Partial<View>) => setView((v) => {
@@ -325,6 +330,34 @@ export default function DecksPage() {
           {creating && (
             <form onSubmit={create} className="mt-4 flex max-w-3xl flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 p-5">
               <h2 className="font-display text-lg font-bold">New deck</h2>
+              <div role="group" aria-label="Start" className="inline-flex gap-0.5 self-start rounded-full border border-[var(--border)] p-[3px] text-sm">
+                {([['scratch', 'From scratch'], ['precon', 'From a precon']] as const).map(([k, label]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={from === k}
+                    onClick={() => { setFrom(k); setError(null); }}
+                    className={`rounded-full px-3.5 py-1.5 ${from === k ? 'bg-[var(--surface-hover)] text-[var(--foreground)]' : 'text-[var(--muted)] hover:text-[var(--foreground)]'}`}
+                  >{label}</button>
+                ))}
+              </div>
+              {from === 'precon' ? (
+                <PreconPicker
+                  onCancel={() => { setCreating(false); setError(null); }}
+                  onMade={async (made) => {
+                    if (folderPick !== 'all' && folderPick !== 'none') await api.placeDeck(made.id, folderPick).then(refreshFolders).catch(() => {});
+                    // As for any import: show what went wrong before moving on; otherwise go straight in.
+                    const r = made.imported;
+                    if (r.missing.length || r.unreadable.length) {
+                      setCreating(false);
+                      setImported({ id: made.id, result: r, added: made.have ? made.added : undefined, foil: made.collector });
+                      setDecks(await api.fetchLists('deck'));
+                    } else {
+                      router.push(`/decks/${made.id}`);
+                    }
+                  }}
+                />
+              ) : <>
               <label className="flex flex-col gap-1.5 text-sm">
                 <span className="text-[var(--muted)]">Commander</span>
                 <CommanderPicker value={commander} onChange={setCommander} autoFocus />
@@ -414,12 +447,16 @@ export default function DecksPage() {
                   Cancel
                 </button>
               </div>
+              </>}
             </form>
           )}
 
           {imported && (
             <div className="mt-4">
               <ImportResult result={imported.result} />
+              {imported.added !== undefined && (
+                <p className="mt-1 text-sm text-emerald-300">Added {imported.added} {imported.foil ? 'foil ' : ''}card{imported.added === 1 ? '' : 's'} to your collection, held by this deck.</p>
+              )}
               <Link href={`/decks/${imported.id}`} className="mt-2 inline-block text-sm text-[var(--accent)] underline">
                 Open the deck →
               </Link>
